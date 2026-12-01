@@ -3,3 +3,4 @@
 require('./codecs.test');
 require('./http.test');
 require('./store.test');
+require('./ui.test');

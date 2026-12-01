@@ -93,6 +93,6 @@
       });
     }
 
-    return { applyWindowVars, bindResizers, bindShortcuts };
+    return { applyWindowVars: (win) => applyWindowVars(win, state.prefs), bindResizers, bindShortcuts };
   };
 })();
