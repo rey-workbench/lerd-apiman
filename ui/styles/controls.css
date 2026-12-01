@@ -1,5 +1,7 @@
 /* Icons, Buttons, Segmented Controls, Alerts */
 .apiman-icon { flex-shrink: 0; display: inline-block; vertical-align: middle; }
+.apiman-brand .apiman-icon { transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1); transform-origin: center; }
+.apiman-brand:hover .apiman-icon { transform: scale(1.1); }
 .apiman-btn { height: 30px; padding: 0 11px; transition: background-color 0.14s, color 0.14s, border-color 0.14s; }
 .apiman-btn-sm { height: 28px; padding: 0 9px; font-size: 12px; }
 .apiman-btn-xs { height: 22px; padding: 0 6px; font-size: 11px; }

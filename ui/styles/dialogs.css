@@ -42,6 +42,7 @@ dialog.apiman-dialog-wide { width: min(620px, calc(100vw - 24px)); }
   .apiman-progress::before,
   .apiman-skeleton { animation: none; }
   .apiman-btn,
+  .apiman-brand .apiman-icon,
   .apiman-grip-bar,
   .apiman-splitter::after { transition: none; }
 }
