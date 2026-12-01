@@ -75,3 +75,8 @@ test('prepareHttpRequest injects auth, query params, and form body + parseCookie
   assert.equal(cookies[0].value, 'abc123');
   assert.equal(cookies[1].name, 'theme');
 });
+
+test('buildGrpcArgs rejects flag injection in target and method', () => {
+  assert.throws(() => buildGrpcArgs({ protocol: 'grpc', url: '-plaintext' }), /Invalid gRPC target/);
+  assert.throws(() => buildGrpcArgs({ protocol: 'grpc', url: '127.0.0.1:50051', query: '--import-path=/etc' }), /Invalid gRPC method/);
+});

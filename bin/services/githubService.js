@@ -47,8 +47,9 @@ async function ghFetch(apiPath, { method = 'GET', token, body } = {}) {
 async function githubSync({ action, repo, branch = 'main', filePath = 'apiman.json', token, collection, site = '' }) {
   if (!/^[a-zA-Z0-9_.-]+\/[a-zA-Z0-9_.-]+$/.test(String(repo || ''))) throw new Error('repo must be owner/name');
   const cleanPath = String(filePath || 'apiman.json').replace(/^\/+/, '');
+  if (!cleanPath || cleanPath.split('/').includes('..')) throw new Error('Invalid filePath');
   const resolvedToken = resolveGitHubToken(token);
-  const apiPath = `/repos/${repo}/contents/${cleanPath}`;
+  const apiPath = `/repos/${repo}/contents/${cleanPath.split('/').filter(Boolean).map(encodeURIComponent).join('/')}`;
 
   if (action === 'pull') {
     const meta = await ghFetch(`${apiPath}?ref=${encodeURIComponent(branch)}`, { token: resolvedToken });

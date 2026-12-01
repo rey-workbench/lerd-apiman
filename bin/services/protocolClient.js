@@ -52,11 +52,14 @@ function buildGrpcArgs(req) {
   const raw = req.url.trim();
   const plaintext = raw.startsWith('http://') || raw.startsWith('plaintext://');
   const target = raw.replace(/^(https?|plaintext):\/\//, '').replace(/\/+$/, '');
+  if (!target || target.startsWith('-')) throw new Error('Invalid gRPC target');
+  const method = req.query ? req.query.trim() : '';
+  if (method.startsWith('-')) throw new Error('Invalid gRPC method');
   if (plaintext) args.push('-plaintext');
   for (const [k, v] of Object.entries(req.headers || {})) args.push('-H', `${k}: ${v}`);
   if (req.body && req.body.trim()) args.push('-d', req.body.trim());
   args.push(target);
-  if (req.query && req.query.trim()) args.push(req.query.trim());
+  if (method) args.push(method);
   return args;
 }
 
