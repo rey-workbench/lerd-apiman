@@ -22,7 +22,7 @@ window.UI.Navbar = function Navbar({
   return el('header', { class: 'apiman-navbar' },
     el('div', { class: 'apiman-nav-left' },
       el('div', { class: 'apiman-brand' },
-        Icon('zap', 15),
+        Icon('postman', 18),
         el('strong', {}, 'API Man')
       ),
       site ? Pill({ text: site, tone: 'accent', mono: true }) : null,
