@@ -1,4 +1,8 @@
-# API Man (`apiman`)
+<p align="center">
+  <img src="docs/logo.svg" alt="API Man" width="84" height="84">
+</p>
+
+<h1 align="center">API Man (<code>apiman</code>)</h1>
 
 Lightweight, zero-dependency REST, GraphQL, WebSocket & gRPC API client plugin for [Lerd](https://lerd.sh), with recursive folder trees, environments, history, cURL, Bruno `.bru`, Postman v2.1 / Documenter URL import & export, and GitHub sync.
 
