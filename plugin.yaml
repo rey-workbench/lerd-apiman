@@ -1,0 +1,72 @@
+api_version: 1
+name: apiman
+lerd: ">=1.39"
+version: 1.0.0
+description: Full-featured REST, GraphQL, WebSocket & gRPC API client with environments, history, cURL, .bru, Postman & GitHub sync
+docs: DOCS.md
+icon: ui/icon.svg
+requires: [node]
+
+commands:
+  - name: send
+    usage: "Send a saved request or .bru file (lerd apiman:send <id-or-file>)"
+    run: bin/cmd-send.js
+  - name: import
+    usage: "Import Postman JSON, Postman Docs URL, .bru file, or cURL command"
+    run: bin/cmd-import.js
+  - name: github
+    usage: "Pull or push collections with GitHub (pull|push <owner/repo>)"
+    run: bin/cmd-github.js
+
+mcp:
+  skill: SKILL.md
+  tools:
+    - name: list
+      description: List saved API collections and requests
+      input_schema:
+        type: object
+        properties:
+          site:
+            type: string
+            description: Optional site filter
+      run: bin/cli.js
+    - name: send
+      description: Execute an HTTP/REST, GraphQL, WebSocket, or gRPC request
+      input_schema:
+        type: object
+        required: [url]
+        properties:
+          method: { type: string, default: GET }
+          url: { type: string }
+          protocol: { type: string, enum: [http, graphql, ws, grpc], default: http }
+          headers: { type: object }
+          body: { type: string }
+          query: { type: string }
+      run: bin/cli.js
+    - name: import
+      description: Import Postman v2.1 JSON, Postman Docs URL, .bru content, or cURL command
+      input_schema:
+        type: object
+        required: [format, content]
+        properties:
+          format: { type: string, enum: [postman, postman_url, bru, curl] }
+          content: { type: string }
+          name: { type: string }
+          site: { type: string }
+      run: bin/cli.js
+
+api:
+  - { path: list, methods: [GET], run: bin/api.js }
+  - { path: send, methods: [POST], loopback_only: true, run: bin/api.js }
+  - { path: save, methods: [POST], loopback_only: true, run: bin/api.js }
+  - { path: delete, methods: [POST], loopback_only: true, run: bin/api.js }
+  - { path: import, methods: [POST], loopback_only: true, run: bin/api.js }
+  - { path: export, methods: [GET], run: bin/api.js }
+  - { path: github, methods: [POST], loopback_only: true, run: bin/api.js }
+  - { path: env, methods: [POST], loopback_only: true, run: bin/api.js }
+  - { path: prefs, methods: [POST], loopback_only: true, run: bin/api.js }
+
+ui:
+  page: { title: API Man, icon: ui/icon.svg, entry: ui/index.html }
+  site_tab: { title: API, entry: ui/site.html }
+  overview_card: { title: API Man, entry: ui/card.html }

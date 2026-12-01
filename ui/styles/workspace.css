@@ -1,0 +1,84 @@
+/* Request/Response Panes, URL Bar, Editors */
+.apiman-panes { flex: 1 1 auto; min-height: 0; display: grid; }
+.apiman-window.layout-horizontal .apiman-panes { grid-template-columns: minmax(250px, var(--apiman-split)) 6px minmax(250px, 1fr); }
+.apiman-window.layout-vertical .apiman-panes { grid-template-rows: minmax(190px, var(--apiman-split)) 6px minmax(190px, 1fr); }
+.apiman-window.max-request .apiman-panes,
+.apiman-window.max-response .apiman-panes {
+  grid-template-columns: minmax(0, 1fr) !important;
+  grid-template-rows: minmax(0, 1fr) !important;
+}
+.apiman-window.max-request .apiman-response-pane,
+.apiman-window.max-request .apiman-splitter-pane,
+.apiman-window.max-response .apiman-request-pane,
+.apiman-window.max-response .apiman-splitter-pane { display: none; }
+
+.apiman-pane { display: flex; flex-direction: column; min-width: 0; min-height: 0; position: relative; }
+.apiman-pane-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px var(--apiman-pad);
+  border-bottom: 1px solid var(--lerd-line);
+  background: color-mix(in oklab, var(--lerd-surface-hover) 45%, var(--lerd-card));
+}
+.apiman-pane-section { padding: 10px var(--apiman-pad) 6px; }
+.apiman-subbar { padding: 0 var(--apiman-pad); border-bottom: 1px solid var(--lerd-line); }
+.apiman-tabs-compact { margin-bottom: 0; border-bottom: 0; gap: 18px; }
+.apiman-tabs-compact button { padding: 9px 0; font-size: 12.5px; display: inline-flex; align-items: center; gap: 5px; }
+.apiman-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--lerd-accent); display: inline-block; }
+.apiman-pane-body { padding: var(--apiman-pad); flex: 1 1 auto; min-height: 0; }
+
+.apiman-req-name-input { border-color: transparent !important; background: transparent !important; padding: 0 4px !important; font-weight: 600; height: 26px !important; }
+.apiman-req-name-input:hover,
+.apiman-req-name-input:focus { border-color: var(--lerd-line) !important; background: var(--lerd-surface) !important; }
+
+.apiman-url-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 5px 6px;
+  background: var(--lerd-surface);
+  border: 1px solid var(--lerd-line);
+  border-radius: 8px;
+}
+.apiman-url-bar:focus-within { border-color: var(--lerd-accent); }
+.apiman-proto-select,
+.apiman-method-select {
+  height: 30px !important;
+  border: 1px solid var(--lerd-line) !important;
+  background-color: var(--lerd-card) !important;
+  color: var(--lerd-text) !important;
+  font-weight: 600;
+}
+.apiman-method-wrap { display: inline-flex; align-items: center; gap: 6px; padding-left: 4px; }
+.apiman-method-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; background: var(--lerd-accent); }
+.apiman-method-dot.is-get,
+.apiman-method-dot.is-head,
+.apiman-method-dot.is-options { background: var(--lerd-ok); }
+.apiman-method-dot.is-post { background: var(--lerd-accent); }
+.apiman-method-dot.is-put,
+.apiman-method-dot.is-patch { background: var(--lerd-warn); }
+.apiman-method-dot.is-delete { background: var(--lerd-bad); }
+.apiman-url-input {
+  flex: 1 1 220px;
+  height: 30px !important;
+  font-size: 13px !important;
+  border: 0 !important;
+  background: transparent !important;
+  padding: 0 8px !important;
+  min-width: 160px;
+}
+
+.apiman-code { width: 100%; min-height: 180px; resize: vertical; font-size: var(--apiman-font-size); line-height: 1.55; padding: 10px 12px; }
+.apiman-editor-tall { min-height: 220px; flex: 1 1 auto; }
+.apiman-nowrap { white-space: pre; overflow-x: auto; }
+.apiman-kv-wrap { display: flex; flex-direction: column; gap: 6px; }
+.apiman-kv-row { display: grid; grid-template-columns: auto 1fr 1fr auto; gap: 6px; align-items: center; }
+.apiman-kv-row.has-secret { grid-template-columns: auto 1fr 1fr auto auto; }
+.apiman-kv-row.is-disabled input:not([type="checkbox"]) { opacity: 0.55; }
+.apiman-kv-foot { display: flex; padding-top: 2px; }
+.apiman-field { display: flex; flex-direction: column; gap: 4px; }
+.apiman-field .lerd-label { margin-bottom: 0; }
+.apiman-check-row { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--lerd-text); }

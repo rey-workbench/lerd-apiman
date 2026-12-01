@@ -1,0 +1,86 @@
+/* Navbar, Tabstrip, Splitters */
+.apiman-navbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 10px 14px;
+  background: var(--lerd-card);
+  border: 1px solid var(--lerd-line);
+  border-radius: 8px;
+}
+.apiman-nav-left,
+.apiman-nav-right,
+.apiman-win-controls,
+.apiman-actions,
+.apiman-env-picker {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.apiman-brand { display: inline-flex; align-items: center; gap: 6px; color: var(--lerd-text); font-size: 13px; }
+.apiman-brand .apiman-icon { color: var(--lerd-accent); }
+.apiman-vsep { width: 1px; height: 18px; background: var(--lerd-line); margin: 0 2px; }
+
+.apiman-main { display: flex; flex-direction: column; gap: 8px; min-width: 0; min-height: 0; }
+.apiman-tabstrip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 4px 6px;
+  background: var(--lerd-card);
+  border: 1px solid var(--lerd-line);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.apiman-tabs-list { display: flex; align-items: center; gap: 4px; flex: 1 1 auto; min-width: 0; overflow-x: auto; }
+.apiman-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 220px;
+  height: 28px;
+  padding: 0 9px;
+  border-radius: 5px;
+  cursor: pointer;
+  font-size: 12px;
+  color: var(--lerd-text-muted);
+  border: 1px solid transparent;
+  flex-shrink: 0;
+}
+.apiman-tab:hover { background: var(--lerd-surface-hover); color: var(--lerd-text); }
+.apiman-tab.is-active {
+  background: var(--lerd-surface-hover);
+  color: var(--lerd-text);
+  border-color: var(--lerd-line);
+  font-weight: 500;
+}
+.apiman-tab-title { max-width: 120px; }
+.apiman-dirty-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--lerd-accent); flex-shrink: 0; }
+.apiman-tab-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--lerd-text-muted);
+  border-radius: 3px;
+}
+.apiman-tab-close:hover { background: color-mix(in oklab, var(--lerd-text) 10%, transparent); color: var(--lerd-text); }
+
+.apiman-splitter { position: relative; display: flex; align-items: center; justify-content: center; user-select: none; touch-action: none; }
+.apiman-splitter::after { content: ''; border-radius: 99px; background: transparent; transition: background-color 0.14s; }
+.apiman-splitter-sidebar,
+.apiman-window.layout-horizontal .apiman-splitter-pane { cursor: col-resize; }
+.apiman-splitter-sidebar::after,
+.apiman-window.layout-horizontal .apiman-splitter-pane::after { width: 2px; height: 36px; }
+.apiman-window.layout-vertical .apiman-splitter-pane { cursor: row-resize; }
+.apiman-window.layout-vertical .apiman-splitter-pane::after { height: 2px; width: 48px; }
+.apiman-splitter:hover::after,
+.apiman-splitter.is-dragging::after { background: var(--lerd-accent); }

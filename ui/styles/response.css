@@ -1,0 +1,62 @@
+/* Response Viewer, Syntax Tokens, Loading Animations */
+.apiman-pill-mono { min-width: 36px; text-align: center; }
+.apiman-meta-stat { font-size: 11px; }
+.apiman-body-tools { display: flex; align-items: center; gap: 8px; padding: 6px var(--apiman-pad); border-bottom: 1px solid var(--lerd-line); }
+.apiman-search-inline { display: flex; align-items: center; gap: 6px; }
+.apiman-search-inline input { height: 24px !important; font-size: 11.5px; }
+.apiman-match-count { font-size: 11px; white-space: nowrap; }
+.apiman-scroll-area { overflow: auto; flex: 1 1 auto; min-height: 0; }
+.apiman-res-scroll { padding: var(--apiman-pad); }
+.apiman-pre { margin: 0; white-space: pre-wrap; word-break: break-word; font-size: var(--apiman-font-size); line-height: 1.55; }
+.apiman-pre.apiman-nowrap { white-space: pre; word-break: normal; }
+.apiman-code-block { padding: 10px; border: 1px solid var(--lerd-line); border-radius: 6px; background: var(--lerd-surface-hover); }
+.apiman-td-key { font-weight: 600; color: var(--lerd-text); width: 32%; word-break: break-word; }
+.apiman-td-val { word-break: break-word; }
+.apiman-empty-state { padding: 36px 20px; }
+.apiman-empty-actions { margin-top: 12px; display: flex; justify-content: center; }
+
+.apiman-tok-key { color: var(--lerd-accent); }
+.apiman-tok-str { color: var(--lerd-ok); }
+.apiman-tok-num { color: var(--lerd-warn); }
+.apiman-tok-bool { color: var(--lerd-text-strong); font-weight: 600; }
+.apiman-tok-null { color: var(--lerd-text-muted); font-style: italic; }
+.apiman-mark { background: color-mix(in oklab, var(--lerd-warn) 35%, transparent); color: inherit; border-radius: 2px; padding: 0 1px; }
+
+.apiman-progress {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: color-mix(in oklab, var(--lerd-accent) 20%, transparent);
+  overflow: hidden;
+  z-index: 2;
+}
+.apiman-progress::before {
+  content: '';
+  display: block;
+  width: 40%;
+  height: 100%;
+  background: var(--lerd-accent);
+  animation: apiman-slide 1s ease-in-out infinite;
+}
+@keyframes apiman-slide {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(350%); }
+}
+
+.apiman-skeleton-wrap { display: flex; flex-direction: column; gap: 10px; padding: 16px; }
+.apiman-skeleton {
+  height: 12px;
+  border-radius: 4px;
+  background: var(--lerd-surface-hover);
+  animation: apiman-pulse 1.2s ease-in-out infinite;
+}
+.apiman-skeleton.w-40 { width: 40%; }
+.apiman-skeleton.w-70 { width: 70%; }
+.apiman-skeleton.w-85 { width: 85%; }
+.apiman-skeleton.w-90 { width: 90%; }
+@keyframes apiman-pulse {
+  0%, 100% { opacity: 0.45; }
+  50% { opacity: 0.9; }
+}

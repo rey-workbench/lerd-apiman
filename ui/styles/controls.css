@@ -1,0 +1,78 @@
+/* Icons, Buttons, Segmented Controls, Alerts */
+.apiman-icon { flex-shrink: 0; display: inline-block; vertical-align: middle; }
+.apiman-btn { height: 30px; padding: 0 11px; transition: background-color 0.14s, color 0.14s, border-color 0.14s; }
+.apiman-btn-sm { height: 28px; padding: 0 9px; font-size: 12px; }
+.apiman-btn-xs { height: 22px; padding: 0 6px; font-size: 11px; }
+.apiman-btn-icon { width: 28px; padding: 0; justify-content: center; }
+.apiman-btn-xs.apiman-btn-icon { width: 22px; }
+.apiman-window.density-compact .apiman-btn { height: 26px; padding: 0 8px; }
+.apiman-window.density-compact .apiman-btn-sm { height: 24px; padding: 0 7px; }
+.apiman-btn-ghost { background: transparent; border-color: transparent; color: var(--lerd-text-muted); }
+.apiman-btn-ghost:hover:not(:disabled) { background: var(--lerd-surface-hover); color: var(--lerd-text); }
+.apiman-btn.is-active {
+  color: var(--lerd-accent);
+  background: color-mix(in oklab, var(--lerd-accent) 12%, transparent);
+  border-color: color-mix(in oklab, var(--lerd-accent) 30%, var(--lerd-line));
+}
+.apiman-kbd {
+  display: inline-block;
+  padding: 1px 5px;
+  font-size: 10px;
+  line-height: 1.3;
+  border: 1px solid var(--lerd-line);
+  border-radius: 4px;
+  background: var(--lerd-surface-hover);
+  color: var(--lerd-text-muted);
+}
+
+.apiman-segmented {
+  display: inline-flex;
+  padding: 2px;
+  gap: 2px;
+  background: var(--lerd-surface-hover);
+  border: 1px solid var(--lerd-line);
+  border-radius: 6px;
+}
+.apiman-seg-btn {
+  height: 22px;
+  padding: 0 9px;
+  font-size: 11px;
+  font-weight: 500;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--lerd-text-muted);
+}
+.apiman-seg-btn:hover:not(:disabled) { background: transparent; color: var(--lerd-text); }
+.apiman-seg-btn.is-active {
+  background: var(--lerd-card);
+  color: var(--lerd-text);
+  box-shadow: 0 1px 2px color-mix(in oklab, var(--lerd-text) 8%, transparent);
+}
+
+.apiman-notice-slot { flex-shrink: 0; }
+.apiman-banner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border: 1px solid var(--lerd-line);
+  border-radius: 7px;
+  background: var(--lerd-card);
+}
+.apiman-banner.is-ok {
+  border-color: color-mix(in oklab, var(--lerd-ok) 40%, var(--lerd-line));
+  background: color-mix(in oklab, var(--lerd-ok) 8%, var(--lerd-card));
+}
+.apiman-banner.is-ok .apiman-icon { color: var(--lerd-ok); }
+.apiman-banner.is-bad {
+  border-color: color-mix(in oklab, var(--lerd-bad) 40%, var(--lerd-line));
+  background: color-mix(in oklab, var(--lerd-bad) 8%, var(--lerd-card));
+}
+.apiman-banner.is-bad .apiman-icon { color: var(--lerd-bad); }
+.apiman-banner.is-warn {
+  border-color: color-mix(in oklab, var(--lerd-warn) 40%, var(--lerd-line));
+  background: color-mix(in oklab, var(--lerd-warn) 8%, var(--lerd-card));
+}
+.apiman-banner.is-warn .apiman-icon { color: var(--lerd-warn); }
+.apiman-banner-msg { word-break: break-word; }
