@@ -56,15 +56,15 @@ mcp:
       run: bin/cli.js
 
 api:
-  - { path: list, methods: [GET], run: bin/api.js }
-  - { path: send, methods: [POST], loopback_only: true, run: bin/api.js }
-  - { path: save, methods: [POST], loopback_only: true, run: bin/api.js }
-  - { path: delete, methods: [POST], loopback_only: true, run: bin/api.js }
-  - { path: import, methods: [POST], loopback_only: true, run: bin/api.js }
-  - { path: export, methods: [GET], run: bin/api.js }
-  - { path: github, methods: [POST], loopback_only: true, run: bin/api.js }
-  - { path: env, methods: [POST], loopback_only: true, run: bin/api.js }
-  - { path: prefs, methods: [POST], loopback_only: true, run: bin/api.js }
+  - { path: list, methods: [GET], loopback_only: true, run: bin/api-list.js }
+  - { path: send, methods: [POST], loopback_only: true, run: bin/api-send.js }
+  - { path: save, methods: [POST], loopback_only: true, run: bin/api-save.js }
+  - { path: delete, methods: [POST], loopback_only: true, run: bin/api-delete.js }
+  - { path: import, methods: [POST], loopback_only: true, run: bin/api-import.js }
+  - { path: export, methods: [GET], loopback_only: true, run: bin/api-export.js }
+  - { path: github, methods: [POST], loopback_only: true, run: bin/api-github.js }
+  - { path: env, methods: [POST], loopback_only: true, run: bin/api-env.js }
+  - { path: prefs, methods: [POST], loopback_only: true, run: bin/api-prefs.js }
 
 ui:
   page: { title: API Man, icon: ui/icon.svg, entry: ui/index.html }

@@ -14,16 +14,21 @@ const colModel = require('../bin/models/collectionModel');
 const reqModel = require('../bin/models/requestModel');
 const envModel = require('../bin/models/envModel');
 const historyModel = require('../bin/models/historyModel');
+const { dispatch } = require('../bin/api');
 
 function withTempData(prefix, fn) {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), prefix));
   const prev = process.env.LERD_PLUGIN_DATA;
   process.env.LERD_PLUGIN_DATA = tmp;
-  try { fn(); } finally {
+  const cleanup = () => {
     if (prev === undefined) delete process.env.LERD_PLUGIN_DATA;
     else process.env.LERD_PLUGIN_DATA = prev;
     fs.rmSync(tmp, { recursive: true, force: true });
-  }
+  };
+  try {
+    const res = fn();
+    return res && typeof res.then === 'function' ? res.finally(cleanup) : (cleanup(), res);
+  } catch (e) { cleanup(); throw e; }
 }
 
 test('store CRUD: collections, duplicate, environments, history cap, prefs', () => {
@@ -83,5 +88,13 @@ test('store nested folder tree CRUD (3 levels deep)', () => {
     const afterFldDel = colModel.deleteItem({ collectionId: col.id, folderId: f2.folder.id });
     assert.equal(countRequests(afterFldDel[0]), 0);
     assert.equal(afterFldDel[0].folders[0].folders.length, 0);
+  });
+});
+
+test('API dispatch ignores query/body action overrides and rejects empty action', async () => {
+  await assert.rejects(() => dispatch('', { body: { _action: 'env' }, query: new URLSearchParams('action=send') }), /Unknown API action/);
+  await withTempData('apiman-api-', async () => {
+    const out = await dispatch('list', { body: { _action: 'env', action: 'upsert', name: 'Evil' }, query: new URLSearchParams('action=send') });
+    assert.deepEqual(out.environments, []);
   });
 });
