@@ -6,31 +6,137 @@ on:
   pull_request:
   workflow_dispatch:
 
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
 jobs:
   lint:
-    uses: ./.github/workflows/lint.yml
+    name: Lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Syntax, line-count (<=100), unminified vendor & offline HTML
+        run: |
+          find bin ui test -type f ! -path 'ui/vendor/*' -name '*.js' -exec node --check {} +
+          find bin ui test -type f ! -path 'ui/vendor/*' \( -name '*.js' -o -name '*.css' -o -name '*.yaml' \) -exec wc -l {} + \
+            | awk '$1 > 100 && $2 != "total" { print "OVER:", $0; err=1 } END { exit err }'
+          test "$(wc -l < plugin.yaml)" -le 100
+          test "$(wc -l < ui/vendor/highlight.js)" -ge 100
+          ! grep -rnE '<(script|link)[^>]+https?://' ui/*.html
 
   architecture:
-    uses: ./.github/workflows/architecture.yml
+    name: Architecture
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Manifest keys, loopback_only routes, thin wrappers & assets
+        run: |
+          for k in api_version name lerd version description docs icon screenshots requires; do
+            grep -q "^${k}:" plugin.yaml || { echo "Missing key: $k"; exit 1; }
+          done
+          ! grep -q '\bsaveTo\b' plugin.yaml
+          awk '/^[[:space:]]+-[[:space:]]+\{[[:space:]]*path:/ { if ($0 !~ /loopback_only: true/) { print "Missing loopback_only:", $0; err=1 } } END { exit err }' plugin.yaml
+          for f in bin/routes/*.js; do
+            head -n1 "$f" | grep -q '^#!/usr/bin/env node$'
+            test "$(wc -l < "$f")" -le 6
+          done
+          for d in unit integration security regression ui; do test -f "test/$d/index.js"; done
+          for img in docs/images/*; do test "$(wc -c < "$img")" -le 1048576; done
 
   lerd-check:
-    uses: ./.github/workflows/lerd-check.yml
+    name: Lerd Check
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Enforce Lerd catalog Terms 5, 7, 9, 11 & 20
+        run: |
+          test -z "$(find bin ui -type f \( -name '*.min.js' -o -name '*.min.css' \))"
+          ! find bin ui -type f -exec file {} + | grep -iE 'ELF|Mach-O|PE32'
+          ! grep -rnE '(curl|wget)[^|]*\|[[:space:]]*(ba)?sh\b' bin ui
+          ! grep -rnE '\b(writeFileSync|writeFile|appendFile)\b' bin/ \
+            | grep -vE '^bin/(models/storage|cli|cmd/extras|services/codecs/dirImporter)\.js:'
+          ! grep -rn '\bLERD_API_TOKEN\b' bin/ | grep -v '^bin/services/lerd\.js:'
+          ! grep -rn '\bsaveTo\b' bin/ | grep -v '^bin/cli\.js:'
+          grep -q 'stripImportedLocalPaths' bin/controllers/collection.js
+          grep -q 'stripImportedLocalPaths' bin/services/codecs/exporters.js
+          grep -q 'stripImportedLocalPaths' bin/cli.js
 
   test:
+    name: Test (Node ${{ matrix.node }})
     needs: [lint, architecture, lerd-check]
-    uses: ./.github/workflows/test.yml
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      matrix: { node: [20, 22] }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: ${{ matrix.node }} }
+      - name: Unit, Integration, Regression & UI suites
+        run: |
+          node --test test/unit/index.js
+          node --test test/integration/index.js
+          node --test test/regression/index.js
+          node --test test/ui/index.js
+      - name: Coverage report (Node 22)
+        if: matrix.node == 22
+        run: node --test --experimental-test-coverage test/run.js
 
   security:
+    name: Security
     needs: [lint, architecture, lerd-check]
-    uses: ./.github/workflows/security.yml
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: SAST & Security suite
+        run: |
+          ! grep -rnE '\beval[[:space:]]*\(|new[[:space:]]+Function[[:space:]]*\(' bin ui --exclude-dir=vendor
+          ! grep -rnE '(^|[^.[:alnum:]_])exec(Sync)?[[:space:]]*\(' bin ui --exclude-dir=vendor
+          node --test test/security/index.js
 
   pentest:
+    name: Pentest
     needs: [lint, architecture, lerd-check]
-    uses: ./.github/workflows/pentest.yml
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Exfiltration, MCP & hardening pentest suites
+        run: node --test test/security/exfil.test.js test/security/mcp.test.js test/regression/hardening.test.js
 
   e2e:
+    name: E2E
     needs: [lint, architecture, lerd-check]
-    uses: ./.github/workflows/e2e.yml
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: CLI & MCP subprocess E2E smoke
+        run: |
+          export LERD_PLUGIN_DATA="$(mktemp -d)"
+          trap 'rm -rf "$LERD_PLUGIN_DATA"' EXIT
+          bin/cmd/import.js 'curl -X GET https://api.test/ping' 'Smoke'
+          bin/cmd/list.js | grep -q '"Smoke"'
+          bin/cmd/env.js list | grep -q '"environments"'
+          bin/cmd/cookies.js list | grep -q '"cookies"'
+          bin/cmd/backup.js export "$LERD_PLUGIN_DATA/bak.json"
+          bin/cmd/backup.js restore "$LERD_PLUGIN_DATA/bak.json" | grep -q '"ok": true'
+          echo '{}' | LERD_SURFACE=mcp LERD_MCP_TOOL=list bin/cli.js | grep -q '"Smoke"'
+          echo '{}' | LERD_SURFACE=mcp LERD_MCP_TOOL=backup bin/cli.js | grep -q '"apimanBackup": 1'
