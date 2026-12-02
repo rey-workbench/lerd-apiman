@@ -1,30 +1,74 @@
-# API Man
+# API Man (`apiman`)
 
-Full-featured REST, GraphQL, WebSocket & gRPC API client for Lerd with adjustable split-pane workspace, environments, history, cURL, Bruno `.bru`, Postman Collection v2.1 / Documenter URL import/export, and GitHub sync.
+Full-featured, zero-dependency local API IDE plugin for **Lerd** — supporting 8 protocols, 15 authentication schemes, Vault & Secret providers, adaptive Light/Dark VS Code syntax highlighting, Intro.js-style guided validation, folder/ZIP/URL auto-detect import, bulk/load runner, local mock server, and 12 Lerd MCP tools.
+
+![API Man Light & Dark Showcase](docs/images/01-hero.png)
 
 ## Features
 
-- **Protocols**: REST / HTTP, GraphQL (query + variables), WebSocket (`ws://` / `wss://`), and gRPC (`grpcurl`).
-- **Request Builder**: Multi-tab requests, bidirectional URL query params, Auth (`Bearer`, `Basic`, `API Key`), enable/disable headers, Body modes (`None`, `JSON` with validation & prettifier, `Form`, `Raw`), per-request timeout, redirect control, and TLS skip-verify for local `*.test` certificates.
-- **Response Inspector**: Syntax-highlighted Pretty/Raw JSON, inline search with match counts, Headers & Cookies tables with click-to-copy, Code Snippets (`cURL`, `Fetch`, `Laravel Http`), download & Lerd viewer integration.
-- **Environments & History**: Reusable `{{variable}}` environments (plus built-ins `{{site}}`, `{{domain}}`, `{{base_url}}`) and automatic 50-entry request history for 1-click replay.
-- **Flexible Window**: Draggable sidebar & request/response splitters, adjustable window height grip, Side-by-Side / Stacked split, Left / Right sidebar dock, Compact / Comfortable density, font size & word-wrap presets, plus keyboard shortcuts (`Ctrl+Enter`, `Ctrl+S`, `Ctrl+K`, `Ctrl+B`, `Ctrl+\`, `Esc`).
-- **Import / Export / GitHub**: Postman v2.1 JSON, Documenter URLs, Bruno `.bru`, cURL commands, and GitHub pull/push.
+- **8 Protocols**: `HTTP/REST`, `GraphQL` (query + variables), `WebSocket` (`ws://`/`wss://`), `gRPC` (`grpcurl`), `SSE` (Server-Sent Events), `JSON-RPC 2.0`, `MQTT`, and `Socket.IO`.
+- **15 Authentication Schemes**: `No Auth`, `Inherit from Collection`, `Bearer` (custom prefix), `Basic`, `API Key` (header/query), `OAuth 2.0` (+ Fetch Token), `Digest` (MD5/SHA-256 challenge-retry), `AWS SigV4` (S3/MinIO/RustFS/R2), `Azure Storage SharedKey`, `GCP Service Account` (RS256 JWT → OAuth2), `JWT Auto-Sign` (HS256/RS256/ES256), `OAuth 1.0a`, `Hawk`, `Akamai EdgeGrid`, and `CSRF Cookie → Header` (Sanctum/generic).
+- **URL Variable Highlighting & IntelliSense**: Color-coded parameters (`{{env}}` green, `{{$dynamic}}` purple, `{{unresolved}}` red, `:param`/`{param}` amber, `?query` blue) with `{{` / `Ctrl+Space` autocomplete for ENV, Dynamic, and Vault variables.
+- **Vault & Secret Providers** (usable in URL, Headers, Auth, Body, Params, and mTLS PEM/Key):
+  - `{{$env.VAR}}` — OS / Lerd `env_provider` (Infisical, Doppler, 1Password, Vault tmpfs)
+  - `{{$file./path/to/secret}}` — Local secret files (Podman/Docker/K8s/Vault Agent)
+  - `{{$vault.secret/path#field}}` — HashiCorp Vault (`VAULT_ADDR` + `VAULT_TOKEN`)
+  - `{{$op.Vault/Item/field}}` — 1Password CLI
+  - `{{$aws_sm.secretId#field}}` — AWS Secrets Manager CLI
+  - Built-ins: `{{$uuid}}`, `{{$timestamp}}`, `{{$isoTimestamp}}`, `{{$randomInt}}`, `{{$randomEmail}}`, `{{$randomString}}`.
+- **Body, Uploads & mTLS**: `None`, `JSON` (live validation + Prettify), `Form`, `Multipart` (drag & drop, click upload, or local path fallback), `Binary`, `XML`, `Raw`, plus flexible mTLS `.pem`/`.key` (paste inline, drag & drop, local path, URL, or Vault ref) and Skip TLS auto-ON for local `*.test` certs.
+- **Guided Error Spotlight**: Intro.js-style field highlight & callout popover that auto-switches tabs and points directly to missing or invalid fields (URL, JSON, Auth, Multipart/Binary, Modals, TLS/Timeout).
+- **Response Inspector & 25 VS Code Snippets**: Pretty/Raw JSON, JSONPath filter, inline search, Headers/Cookies tables, Security Header audit, Response Diff, HTML sandboxed preview, Image/PDF preview, TTFB/DNS/TLS timings, and offline Highlight.js snippets (adaptive Light+/Dark+) across 25 targets (cURL, HTTPie, Wget, PowerShell, Fetch, Axios, Deno, Bun, Laravel Http, Guzzle, PHP cURL, Go, Rust, Python requests/httpx, Dart http/dio, Ruby, Java, Kotlin, C#, Swift, Elixir, C, Zig).
+- **Auto-Detect Import, Export & GitHub Sync**: Default `Auto-Detect` across folders (Bruno `bruno.json` + `.bru`), `.zip` archives, GitHub `/blob/` URLs, Postman v2.1 & Documenter URLs, OpenAPI 3.0 / Swagger 2.0 (JSON or base URL auto-discover), Insomnia, Thunder Client, Hoppscotch, HAR, cURL, and `.env` files. Export to Postman, OpenAPI, Markdown Docs, `.bru`, or cURL.
+- **Collection Runner, Mock Server & Lerd Connect**: Bulk/concurrent load testing (`p50`/`p95`/`p99`/`rps` + assertions + variable extraction), local mock server (`lerd apiman:mock`), Cookie Jar + full workspace backup/restore, and 1-click **Connect Local** Lerd site/service discovery.
 
-## CLI
+## CLI Commands (10 Commands)
 
 ```sh
-lerd apiman:send https://httpbin.org/get
+lerd apiman:send https://httpbin.org/get --out response.json
 lerd apiman:send ./request.bru
-lerd apiman:import ./collection.postman_collection.json
-lerd apiman:import https://documenter.getpostman.com/view/12345/abcde
-lerd apiman:import "curl -X POST https://httpbin.org/post -d '{\"ok\":true}'"
+lerd apiman:list
+lerd apiman:import ./bruno-collection-dir
+lerd apiman:import ./collection.zip
+lerd apiman:import https://github.com/owner/repo/blob/main/api.postman_collection.json
+lerd apiman:export "Billing & Auth API" openapi --out openapi.json
+lerd apiman:run "Billing & Auth API" --iterations 5 --concurrency 2
+lerd apiman:mock "Billing & Auth API" 4010
+lerd apiman:env list
+lerd apiman:cookies list
 lerd apiman:github pull owner/repo apiman.json main
-lerd apiman:github push owner/repo apiman.json main
+lerd apiman:backup export backup.json
 ```
 
-## Dashboard
+## Lerd MCP Tools (12 Tools)
 
-- **API Man** rail page: Full multi-tab IDE workspace.
-- **API** site tab: Pre-fills `https://<site-domain>/api` and filters collections/history for the active site.
-- **API Man** overview card: Compact summary of collections, requests, active environment, and latest request status.
+- `apiman_list` — List collections, environments, history & preferences.
+- `apiman_send` — Execute any of the 8 protocols with Env, Vault secrets, 15 auth schemes, Cookie Jar, mTLS & assertions.
+- `apiman_import` — Auto-detect or explicit import (JSON, URL, file, folder, `.zip`, cURL, `.bru`, `.env`).
+- `apiman_save` / `apiman_delete` — Manage collections, nested folders, requests & history.
+- `apiman_export` — Export to Postman, OpenAPI, Markdown, `.bru`, or cURL.
+- `apiman_run` — Run collection/folder with assertions & load-test metrics (`p50`/`p95`/`p99`/`rps`).
+- `apiman_env` / `apiman_cookies` / `apiman_github` / `apiman_lerd` / `apiman_backup` — Environments, Cookie Jar, GitHub sync, Lerd discovery & workspace backup/restore.
+
+## Screenshots
+
+![Auth, Vault & Uploads](docs/images/02-auth-uploads.png)
+![Guided Spotlight & mTLS](docs/images/03-spotlight-mtls.png)
+![Auto-Detect Import & Load Runner](docs/images/04-import-runner.png)
+
+### Detailed Views
+| Workspace (Dark) | Workspace (Light) |
+|---|---|
+| ![Workspace Dark](docs/images/05-workspace-dark.png) | ![Workspace Light](docs/images/06-workspace-light.png) |
+
+| Auth & Vault | Multipart / Binary Upload |
+|---|---|
+| ![Auth & Vault](docs/images/07-auth-vault.png) | ![Body Upload](docs/images/08-body-upload.png) |
+
+| Settings & mTLS PEM/Key | Guided Error Spotlight |
+|---|---|
+| ![Settings mTLS](docs/images/09-settings-mtls.png) | ![Spotlight Guide](docs/images/10-spotlight-guide.png) |
+
+| Auto-Detect Import (Folder / ZIP / URL) | Collection Load Runner |
+|---|---|
+| ![Import Modal](docs/images/11-import-modal.png) | ![Runner Modal](docs/images/12-runner-modal.png) |
