@@ -21,7 +21,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
-        with: { node-version: 22 }
+        with:
+          node-version: 22
       - name: Syntax, line-count (<=100), unminified vendor & offline HTML
         run: |
           find bin ui test -type f ! -path 'ui/vendor/*' -name '*.js' -exec node --check {} +
@@ -77,11 +78,13 @@ jobs:
     timeout-minutes: 5
     strategy:
       fail-fast: false
-      matrix: { node: [20, 22] }
+      matrix:
+        node: [20, 22]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
-        with: { node-version: ${{ matrix.node }} }
+        with:
+          node-version: ${{ matrix.node }}
       - name: Unit, Integration, Regression & UI suites
         run: |
           node --test test/unit/index.js
@@ -100,7 +103,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
-        with: { node-version: 22 }
+        with:
+          node-version: 22
       - name: SAST & Security suite
         run: |
           ! grep -rnE '\beval[[:space:]]*\(|new[[:space:]]+Function[[:space:]]*\(' bin ui --exclude-dir=vendor
@@ -115,7 +119,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
-        with: { node-version: 22 }
+        with:
+          node-version: 22
       - name: Exfiltration, MCP & hardening pentest suites
         run: node --test test/security/exfil.test.js test/security/mcp.test.js test/regression/hardening.test.js
 
@@ -127,7 +132,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
-        with: { node-version: 22 }
+        with:
+          node-version: 22
       - name: CLI & MCP subprocess E2E smoke
         run: |
           export LERD_PLUGIN_DATA="$(mktemp -d)"
