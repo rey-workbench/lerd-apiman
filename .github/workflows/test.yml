@@ -1,0 +1,40 @@
+name: Test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Unit, Integration, Regression & UI (${{ matrix.os }}, Node ${{ matrix.node }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+        node: [20, 22]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+
+      - name: Unit tests
+        run: node test/unit/index.js
+
+      - name: Integration tests
+        run: node test/integration/index.js
+
+      - name: Regression tests
+        run: node test/regression/index.js
+
+      - name: UI smoke, XSS & validation tests
+        run: node test/ui/index.js
+
+      - name: Full suite coverage report (Node 22 Linux)
+        if: matrix.os == 'ubuntu-latest' && matrix.node == 22
+        run: node --test --experimental-test-coverage test/run.js

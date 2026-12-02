@@ -1,0 +1,77 @@
+name: E2E
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  cli-and-mcp-e2e:
+    name: CLI & MCP Subprocess E2E
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Exercise all CLI commands & MCP tools end-to-end
+        run: |
+          node -e "
+            const fs = require('node:fs');
+            const os = require('node:os');
+            const path = require('node:path');
+            const http = require('node:http');
+            const { execFile } = require('node:child_process');
+            const runBin = (script, args, input, env) => new Promise((res, rej) => {
+              const c = execFile(process.execPath, [script, ...args], { env }, (e, out, err) => e ? rej(new Error(err || e.message)) : res(out));
+              c.stdin.end(input || '');
+            });
+            (async () => {
+              const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'apiman-e2e-'));
+              const srv = http.createServer((req, res) => {
+                res.writeHead(200, { 'Content-Type': 'application/json', 'Set-Cookie': 'sid=e2e; Path=/' });
+                res.end(JSON.stringify({ ok: true, url: req.url }));
+              });
+              await new Promise((r) => srv.listen(0, '127.0.0.1', r));
+              const url = 'http://127.0.0.1:' + srv.address().port + '/ping';
+              const env = { ...process.env, LERD_PLUGIN_DATA: tmp };
+              try {
+                // CLI commands: import -> list -> send --out -> export --out -> run -> env -> cookies -> backup
+                await runBin('bin/cmd/import.js', ['curl -X GET ' + url, 'E2E Col'], '', env);
+                const listCli = JSON.parse(await runBin('bin/cmd/list.js', [], '', env));
+                if (listCli.collections.length !== 1) throw new Error('CLI import/list failed');
+                const colId = listCli.collections[0].id;
+                const sendOut = path.join(tmp, 'resp.json');
+                await runBin('bin/cmd/send.js', [url, 'GET', '--out', sendOut], '', env);
+                if (!JSON.parse(fs.readFileSync(sendOut, 'utf8')).ok) throw new Error('CLI send --out failed');
+                const expOut = path.join(tmp, 'col.md');
+                await runBin('bin/cmd/export.js', [colId, 'markdown', '--out', expOut], '', env);
+                if (!fs.readFileSync(expOut, 'utf8').includes('# E2E Col')) throw new Error('CLI export failed');
+                const runRep = JSON.parse(await runBin('bin/cmd/run.js', [colId, '--iterations', '2'], '', env));
+                if (runRep.passed !== 2) throw new Error('CLI run failed');
+                await runBin('bin/cmd/env.js', ['list'], '', env);
+                await runBin('bin/cmd/cookies.js', ['list'], '', env);
+                const bak = path.join(tmp, 'bak.json');
+                await runBin('bin/cmd/backup.js', ['export', bak], '', env);
+                await runBin('bin/cmd/backup.js', ['restore', bak], '', env);
+
+                // MCP tools via LERD_SURFACE=mcp
+                const mcp = (tool, body) => runBin('bin/cli.js', [], JSON.stringify(body), { ...env, LERD_SURFACE: 'mcp', LERD_MCP_TOOL: tool }).then(JSON.parse);
+                if ((await mcp('list', {})).collections.length !== 1) throw new Error('MCP list failed');
+                if ((await mcp('send', { url, method: 'GET' })).status !== 200) throw new Error('MCP send failed');
+                if ((await mcp('export', { collectionId: colId, format: 'openapi' })).filename.indexOf('openapi') === -1) throw new Error('MCP export failed');
+                if ((await mcp('run', { collectionId: colId })).passed !== 1) throw new Error('MCP run failed');
+                if ((await mcp('backup', {})).apimanBackup !== 1) throw new Error('MCP backup failed');
+                await mcp('cookies', { action: 'clear' });
+                await mcp('lerd', {});
+                console.log('E2E OK: CLI + MCP full lifecycle passed');
+              } finally {
+                srv.close();
+                fs.rmSync(tmp, { recursive: true, force: true });
+              }
+            })().catch((e) => { console.error(e); process.exit(1); });
+          "
