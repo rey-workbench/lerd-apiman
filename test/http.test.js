@@ -79,4 +79,7 @@ test('prepareHttpRequest injects auth, query params, and form body + parseCookie
 test('buildGrpcArgs rejects flag injection in target and method', () => {
   assert.throws(() => buildGrpcArgs({ protocol: 'grpc', url: '-plaintext' }), /Invalid gRPC target/);
   assert.throws(() => buildGrpcArgs({ protocol: 'grpc', url: '127.0.0.1:50051', query: '--import-path=/etc' }), /Invalid gRPC method/);
+  const { normalizeRequest } = require('../bin/models/request');
+  assert.equal(normalizeRequest({ url: 'https://demo.test' }).options.insecure, true);
+  assert.equal(normalizeRequest({ url: 'https://demo.test', options: { insecure: false } }).options.insecure, false);
 });

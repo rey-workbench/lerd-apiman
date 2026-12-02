@@ -81,7 +81,7 @@
         onChange: (headers, headersDisabled) => onChange({ headers, headersDisabled })
       });
     }
-    const opts = req.options || { timeoutMs: 30000, followRedirects: true, insecure: false };
+    const opts = req.options || { timeoutMs: 30000, followRedirects: true, insecure: true };
     const upd = (patch) => onChange({ options: { ...opts, ...patch } });
     return el('div', { class: 'apiman-stack' },
       el('div', { class: 'apiman-field' }, el('label', { class: 'lerd-label' }, 'Request Timeout (ms)'), Input({ type: 'number', value: String(opts.timeoutMs || 30000), mono: true, onInput: (e) => upd({ timeoutMs: Number(e.target.value) || 30000 }) })),

@@ -48,7 +48,7 @@ function normalizeAuth(raw = {}) {
 
 function normalizeOptions(raw = {}) {
   const s = raw && typeof raw === 'object' ? raw : {};
-  return { timeoutMs: clamp(s.timeoutMs, 1000, 120000, 30000), followRedirects: s.followRedirects !== false, insecure: Boolean(s.insecure) };
+  return { timeoutMs: clamp(s.timeoutMs, 1000, 120000, 30000), followRedirects: s.followRedirects !== false, insecure: s.insecure !== false };
 }
 
 function inferBodyMode(rawBody, bodyMode) {

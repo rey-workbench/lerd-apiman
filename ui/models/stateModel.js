@@ -33,7 +33,7 @@
       form: [],
       query: '',
       variables: '',
-      options: { timeoutMs: 30000, followRedirects: true, insecure: false },
+      options: { timeoutMs: 30000, followRedirects: true, insecure: true },
       ...overrides
     });
 
