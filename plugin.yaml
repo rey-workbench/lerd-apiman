@@ -1,7 +1,7 @@
 api_version: 1
 name: apiman
 lerd: ">=1.39"
-version: 1.0.0
+version: 1.1.0
 description: Full-featured REST, GraphQL, WebSocket, gRPC, SSE, JSON-RPC, MQTT & Socket.IO API client with Vault secrets, saved response examples, environments, history, Folder/ZIP/GitHub import & 12 MCP tools
 docs: DOCS.md
 icon: ui/icon.svg
