@@ -1,0 +1,36 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    uses: ./.github/workflows/lint.yml
+
+  architecture:
+    uses: ./.github/workflows/architecture.yml
+
+  lerd-check:
+    uses: ./.github/workflows/lerd-check.yml
+
+  test:
+    needs: [lint, architecture, lerd-check]
+    uses: ./.github/workflows/test.yml
+
+  security:
+    needs: [lint, architecture, lerd-check]
+    uses: ./.github/workflows/security.yml
+
+  pentest:
+    needs: [lint, architecture, lerd-check]
+    uses: ./.github/workflows/pentest.yml
+
+  e2e:
+    needs: [lint, architecture, lerd-check]
+    uses: ./.github/workflows/e2e.yml
