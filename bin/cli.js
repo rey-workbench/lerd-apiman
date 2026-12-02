@@ -10,12 +10,22 @@ const { handleImport, handleGithub } = require('./controllers/collection');
 const { runCollection } = require('./services/runner');
 const { startMockServer } = require('./services/mock');
 const { parseFlag, runExtraCli } = require('./cmd/extras');
+const { stripImportedLocalPaths } = require('./services/codecs/autoDetect');
+
+function sanitizeMcpArgs(action, args = {}) {
+  if (action === 'send') stripImportedLocalPaths({ requests: [args, args.request].filter(Boolean) });
+  if (action === 'env' && args.action === 'upsert') {
+    if (args.env && typeof args.env === 'object') args.env = { ...args.env, imported: true };
+    else return { ...args, imported: true };
+  }
+  return args;
+}
 
 async function runMcp() {
   const raw = fs.readFileSync(0, 'utf8').trim();
-  const args = raw ? JSON.parse(raw) : {};
   const rawTool = process.env.LERD_MCP_TOOL || '';
   const action = rawTool === 'run' ? 'runner' : rawTool;
+  const args = sanitizeMcpArgs(action, raw ? JSON.parse(raw) : {});
   const res = await dispatch(action, { body: args, site: args.site || process.env.LERD_SITE || '' });
   process.stdout.write(JSON.stringify(res, null, 2));
 }
@@ -40,7 +50,6 @@ async function runCli(cmdOverride, argsOverride) {
     process.stdout.write(`${res.status} ${res.statusText} (${res.durationMs}ms)${saveTo ? ` -> ${saveTo}` : ''}\n${res.body}\n`);
     return;
   }
-
   if (cmd === 'import') {
     const [fileOrUrl, name] = rest;
     if (!fileOrUrl) throw new Error('Usage: lerd apiman:import <file | folder | .zip | url | "curl ..."> [name]');
@@ -48,7 +57,6 @@ async function runCli(cmdOverride, argsOverride) {
     process.stdout.write(`Imported "${col.name}" (${(col.requests || []).length} root requests)\n`);
     return;
   }
-
   if (cmd === 'github') {
     const [action, repo, filePath = 'apiman.json', branch = 'main'] = rest;
     if (!action || !repo) throw new Error('Usage: lerd apiman:github <pull|push> <owner/repo> [path] [branch]');
@@ -57,7 +65,6 @@ async function runCli(cmdOverride, argsOverride) {
     process.stdout.write(JSON.stringify(res, null, 2) + '\n');
     return;
   }
-
   if (cmd === 'run') {
     const col = rest[0];
     if (!col) throw new Error('Usage: lerd apiman:run <collection> [--iterations N] [--concurrency N]');
@@ -68,7 +75,6 @@ async function runCli(cmdOverride, argsOverride) {
     if (report.failed > 0) process.exit(1);
     return;
   }
-
   if (cmd === 'mock') {
     const [col, port] = rest;
     if (!col) throw new Error('Usage: lerd apiman:mock <collection-id-or-name> [port]');
@@ -90,4 +96,4 @@ function main(cmdOverride, argsOverride) {
 
 if (require.main === module) main();
 
-module.exports = { main };
+module.exports = { main, sanitizeMcpArgs };

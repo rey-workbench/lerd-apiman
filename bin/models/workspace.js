@@ -13,7 +13,8 @@ function normalizeEnvironment(raw = {}) {
           key: String(v.key ?? ''),
           value: String(v.value ?? ''),
           secret: Boolean(v.secret),
-          enabled: v.enabled !== false && v.disabled !== true
+          enabled: v.enabled !== false && v.disabled !== true,
+          ...(v.extracted ? { extracted: true } : {})
         }))
     : [];
   return {

@@ -67,7 +67,10 @@ async function resolveEnvVarsWithVault({ envId, site = '', domain = '' } = {}) {
   const env = environments.find((e) => e.id === targetId);
   const vars = resolveEnvVars({ envId, site, domain });
   if (!env || env.imported) return vars;
-  return resolveVaultDeep(vars);
+  const extracted = new Set(env.variables.filter((v) => v.extracted).map((v) => v.key));
+  const out = { ...vars };
+  for (const [k, v] of Object.entries(vars)) if (!extracted.has(k)) out[k] = await resolveVaultDeep(v);
+  return out;
 }
 
 module.exports = {

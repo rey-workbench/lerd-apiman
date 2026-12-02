@@ -1,9 +1,15 @@
 'use strict';
 
 const fs = require('node:fs');
+const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 
 const VAULT_RE = /\{\{\s*(\$(?:env|file|vault|op|aws_sm)\.[^{}]+?)\s*\}\}/g;
+function isProcPath(p) {
+  const resolved = path.resolve(String(p || ''));
+  if (/^\/proc(\/|$)/i.test(resolved)) return true;
+  try { return /^\/proc(\/|$)/i.test(fs.realpathSync(resolved)); } catch { return false; }
+}
 
 async function lookupVaultExpr(expr) {
   if (expr.startsWith('$env.')) {
@@ -13,7 +19,7 @@ async function lookupVaultExpr(expr) {
   }
   if (expr.startsWith('$file.')) {
     const p = expr.slice(6).trim();
-    if (/^\/proc(\/|$)/i.test(p)) throw new Error('Reading /proc/* via $file is forbidden');
+    if (isProcPath(p)) throw new Error('Reading /proc/* via $file is forbidden');
     if (!fs.existsSync(p)) throw new Error(`Secret file not found: ${p}`);
     return fs.readFileSync(p, 'utf8').trim();
   }
@@ -23,6 +29,7 @@ async function lookupVaultExpr(expr) {
     if (!addr || !token) throw new Error('VAULT_ADDR and VAULT_TOKEN env vars are required for {{$vault.*}}');
     const [secretPath, field = 'value'] = expr.slice(7).split('#');
     const clean = secretPath.replace(/^\/+/, '');
+    if (!clean || clean.split('/').includes('..')) throw new Error('Invalid Vault secret path');
     const res = await fetch(`${addr}/v1/${clean}`, { headers: { 'X-Vault-Token': token } });
     if (!res.ok) throw new Error(`Vault HTTP ${res.status} for ${clean}`);
     const json = await res.json();
@@ -34,6 +41,7 @@ async function lookupVaultExpr(expr) {
   }
   if (expr.startsWith('$aws_sm.')) {
     const [id, field] = expr.slice(8).split('#');
+    if (!id || id.startsWith('-')) throw new Error('Invalid AWS secret id');
     const raw = execFileSync('aws', ['secretsmanager', 'get-secret-value', '--secret-id', id, '--query', 'SecretString', '--output', 'text'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
     if (!field) return raw;
     try { return String(JSON.parse(raw)[field] ?? ''); } catch { return raw; }
@@ -75,8 +83,9 @@ async function resolvePemValue(val) {
     if (!res.ok) throw new Error(`PEM fetch failed: HTTP ${res.status}`);
     return Buffer.from(await res.text(), 'utf8');
   }
+  if (isProcPath(s)) throw new Error('Reading /proc/* is forbidden');
   if (fs.existsSync(s)) return fs.readFileSync(s);
   return Buffer.from(s, 'utf8');
 }
 
-module.exports = { resolveVaultDeep, resolvePemValue };
+module.exports = { isProcPath, resolveVaultDeep, resolvePemValue };

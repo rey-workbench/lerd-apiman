@@ -60,14 +60,18 @@ function executeNodeHttp(urlStr, init, options, redirectsLeft = 10, startedAt = 
       const loc = res.headers.location;
       if (options.followRedirects && loc && [301, 302, 303, 307, 308].includes(status) && redirectsLeft > 0) {
         res.resume();
-        const nextUrl = new URL(loc, parsed).toString();
+        const nextParsed = new URL(loc, parsed);
+        if (!['http:', 'https:'].includes(nextParsed.protocol)) return reject(new Error(`Blocked redirect to ${nextParsed.protocol}`));
         const nextMethod = status === 303 || ((status === 301 || status === 302) && init.method === 'POST') ? 'GET' : init.method;
-        const nextInit = nextMethod === 'GET' ? { method: 'GET', headers: { ...init.headers } } : init;
-        resolve(executeNodeHttp(nextUrl, nextInit, options, redirectsLeft - 1, startedAt));
-        return;
+        const nextHeaders = { ...init.headers };
+        if (nextParsed.origin !== parsed.origin) for (const k of Object.keys(nextHeaders)) if (/^(authorization|cookie)$/i.test(k)) delete nextHeaders[k];
+        const nextInit = nextMethod === 'GET' ? { method: 'GET', headers: nextHeaders } : { ...init, headers: nextHeaders };
+        return resolve(executeNodeHttp(nextParsed.toString(), nextInit, options, redirectsLeft - 1, startedAt));
       }
       const chunks = [];
-      res.on('data', (c) => chunks.push(c));
+      let received = 0;
+      const maxRaw = 4 * MAX_TEXT_BYTES;
+      res.on('data', (c) => { if (received < maxRaw) { chunks.push(c.slice(0, maxRaw - received)); received += c.length; } });
       res.on('end', () => {
         const rawBuf = Buffer.concat(chunks);
         const flatHeaders = {};

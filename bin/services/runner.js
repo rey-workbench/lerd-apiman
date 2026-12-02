@@ -46,8 +46,8 @@ function applyExtracts(extracts = [], res = {}, envId = '') {
     if (val === undefined || val === null) continue;
     const strVal = typeof val === 'string' ? val : JSON.stringify(val);
     const row = env.variables.find((v) => v.key === ex.varName);
-    if (row) row.value = strVal;
-    else env.variables.push({ key: ex.varName, value: strVal, secret: false, enabled: true });
+    if (row) { row.value = strVal; row.extracted = true; }
+    else env.variables.push({ key: ex.varName, value: strVal, secret: false, enabled: true, extracted: true });
     updated.push({ key: ex.varName, value: strVal });
   }
   if (updated.length) upsertEnvironment(env);

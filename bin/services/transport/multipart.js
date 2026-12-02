@@ -3,6 +3,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
+const { isProcPath } = require('../auth/vault');
 
 const MIME = {
   '.json': 'application/json', '.txt': 'text/plain', '.csv': 'text/csv', '.xml': 'application/xml',
@@ -31,7 +32,7 @@ function buildMultipartBody(fields = []) {
     if (f.type === 'file' && (f.contentBase64 || f.value)) {
       const name = String(f.fileName || path.basename(f.value || 'file.bin')).replace(/"/g, '\\"');
       const fileBuf = f.contentBase64 ? Buffer.from(f.contentBase64, 'base64') : (() => {
-        if (/^\/proc(\/|$)/i.test(f.value)) throw new Error('Reading /proc/* is forbidden');
+        if (isProcPath(f.value)) throw new Error('Reading /proc/* is forbidden');
         if (!fs.existsSync(f.value)) throw new Error(`Multipart file not found: ${f.value}`);
         return fs.readFileSync(f.value);
       })();
@@ -48,7 +49,7 @@ function buildMultipartBody(fields = []) {
 
 function buildBinaryBody(filePath, binaryBase64, binaryName) {
   if (binaryBase64) return { contentType: guessMime(binaryName || 'upload.bin'), body: Buffer.from(binaryBase64, 'base64') };
-  if (/^\/proc(\/|$)/i.test(String(filePath || ''))) throw new Error('Reading /proc/* is forbidden');
+  if (isProcPath(filePath)) throw new Error('Reading /proc/* is forbidden');
   if (!filePath || !fs.existsSync(filePath)) throw new Error(`Binary file not found: ${filePath || '(empty)'}`);
   return { contentType: guessMime(filePath), body: fs.readFileSync(filePath) };
 }
