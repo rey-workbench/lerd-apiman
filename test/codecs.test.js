@@ -3,12 +3,12 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { countRequests, firstRequestInTree } = require('../bin/models/tree');
-const { parseBru } = require('../bin/services/bruParser');
-const { toBru } = require('../bin/services/bruSerializer');
-const { parsePostman } = require('../bin/services/postmanImport');
-const { toPostman } = require('../bin/services/postmanExport');
-const { parseCurl } = require('../bin/services/curlParser');
-const { toCurl } = require('../bin/services/curlSerializer');
+const { parseBru } = require('../bin/services/codecs/bru/parser');
+const { toBru } = require('../bin/services/codecs/bru/serializer');
+const { parsePostman } = require('../bin/services/codecs/postman/parser');
+const { toPostman } = require('../bin/services/codecs/postman/serializer');
+const { parseCurl } = require('../bin/services/codecs/curl/parser');
+const { toCurl } = require('../bin/services/codecs/curl/serializer');
 
 test('.bru round-trip (REST + GraphQL + Auth)', () => {
   const bru = `meta {\n  name: Create User\n  type: http\n}\n\npost {\n  url: https://api.example.test/users\n  body: json\n  auth: bearer\n}\n\nparams:query {\n  page: 2\n}\n\nheaders {\n  X-Trace: abc\n}\n\nauth:bearer {\n  token: tok123\n}\n\nbody:json {\n  {"name": "Ada"}\n}\n`;

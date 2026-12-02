@@ -1,0 +1,77 @@
+'use strict';
+
+const fs = require('node:fs');
+const { execFileSync } = require('node:child_process');
+
+const VAULT_RE = /\{\{\s*(\$(?:env|file|vault|op|aws_sm)\.[^{}]+?)\s*\}\}/g;
+
+async function lookupVaultExpr(expr) {
+  if (expr.startsWith('$env.')) return process.env[expr.slice(5)] ?? '';
+  if (expr.startsWith('$file.')) {
+    const p = expr.slice(6).trim();
+    if (!fs.existsSync(p)) throw new Error(`Secret file not found: ${p}`);
+    return fs.readFileSync(p, 'utf8').trim();
+  }
+  if (expr.startsWith('$vault.')) {
+    const addr = (process.env.VAULT_ADDR || '').replace(/\/+$/, '');
+    const token = process.env.VAULT_TOKEN || '';
+    if (!addr || !token) throw new Error('VAULT_ADDR and VAULT_TOKEN env vars are required for {{$vault.*}}');
+    const [secretPath, field = 'value'] = expr.slice(7).split('#');
+    const clean = secretPath.replace(/^\/+/, '');
+    const res = await fetch(`${addr}/v1/${clean}`, { headers: { 'X-Vault-Token': token } });
+    if (!res.ok) throw new Error(`Vault HTTP ${res.status} for ${clean}`);
+    const json = await res.json();
+    const bag = (json.data && json.data.data) || json.data || {};
+    return bag[field] !== undefined ? String(bag[field]) : '';
+  }
+  if (expr.startsWith('$op.')) {
+    return execFileSync('op', ['read', `op://${expr.slice(4)}`], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
+  }
+  if (expr.startsWith('$aws_sm.')) {
+    const [id, field] = expr.slice(8).split('#');
+    const raw = execFileSync('aws', ['secretsmanager', 'get-secret-value', '--secret-id', id, '--query', 'SecretString', '--output', 'text'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
+    if (!field) return raw;
+    try { return String(JSON.parse(raw)[field] ?? ''); } catch { return raw; }
+  }
+  return null;
+}
+
+async function resolveStringVaults(str, cache) {
+  if (typeof str !== 'string' || !str.includes('{{$')) return str;
+  const matches = [...str.matchAll(VAULT_RE)];
+  if (!matches.length) return str;
+  let out = str;
+  for (const m of matches) {
+    const expr = m[1];
+    if (!cache.has(expr)) cache.set(expr, await lookupVaultExpr(expr));
+    const val = cache.get(expr);
+    if (val !== null && val !== undefined) out = out.replace(m[0], val);
+  }
+  return out;
+}
+
+async function resolveVaultDeep(val, cache = new Map()) {
+  if (typeof val === 'string') return resolveStringVaults(val, cache);
+  if (Array.isArray(val)) return Promise.all(val.map((x) => resolveVaultDeep(x, cache)));
+  if (val && typeof val === 'object') {
+    const out = {};
+    for (const [k, v] of Object.entries(val)) out[k] = await resolveVaultDeep(v, cache);
+    return out;
+  }
+  return val;
+}
+
+async function resolvePemValue(val) {
+  const s = String(val || '').trim();
+  if (!s) return undefined;
+  if (s.includes('-----BEGIN ')) return Buffer.from(s, 'utf8');
+  if (/^https?:\/\//i.test(s)) {
+    const res = await fetch(s);
+    if (!res.ok) throw new Error(`PEM fetch failed: HTTP ${res.status}`);
+    return Buffer.from(await res.text(), 'utf8');
+  }
+  if (fs.existsSync(s)) return fs.readFileSync(s);
+  return Buffer.from(s, 'utf8');
+}
+
+module.exports = { resolveVaultDeep, resolvePemValue };

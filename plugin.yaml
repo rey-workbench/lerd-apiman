@@ -2,69 +2,91 @@ api_version: 1
 name: apiman
 lerd: ">=1.39"
 version: 1.0.0
-description: Full-featured REST, GraphQL, WebSocket & gRPC API client with environments, history, cURL, .bru, Postman & GitHub sync
+description: Full-featured REST, GraphQL, WebSocket, gRPC, SSE, JSON-RPC, MQTT & Socket.IO API client with Vault secrets, saved response examples, environments, history, Folder/ZIP/GitHub import & 12 MCP tools
 docs: DOCS.md
 icon: ui/icon.svg
+screenshots: [docs/images/01-hero.png, docs/images/02-auth-uploads.png, docs/images/03-spotlight-mtls.png, docs/images/04-import-runner.png, docs/images/05-workspace-dark.png, docs/images/06-workspace-light.png, docs/images/07-auth-vault.png, docs/images/08-body-upload.png, docs/images/09-settings-mtls.png, docs/images/10-spotlight-guide.png, docs/images/11-import-modal.png, docs/images/12-runner-modal.png]
 requires: [node]
 
 commands:
-  - name: send
-    usage: "Send a saved request or .bru file (lerd apiman:send <id-or-file>)"
-    run: bin/cmd-send.js
-  - name: import
-    usage: "Import Postman JSON, Postman Docs URL, .bru file, or cURL command"
-    run: bin/cmd-import.js
-  - name: github
-    usage: "Pull or push collections with GitHub (pull|push <owner/repo>)"
-    run: bin/cmd-github.js
+  - { name: send, usage: "Send a request or .bru file (lerd apiman:send <url|file.bru> [method] [--out file])", run: bin/cmd/send.js }
+  - { name: list, usage: "List saved collections, environments & history (lerd apiman:list)", run: bin/cmd/list.js }
+  - { name: import, usage: "Auto-import file, folder, .zip, URL, or cURL (lerd apiman:import <source> [name])", run: bin/cmd/import.js }
+  - { name: export, usage: "Export collection as Postman/OpenAPI/Markdown/.bru/cURL (lerd apiman:export <col> [fmt] [--out file])", run: bin/cmd/export.js }
+  - { name: run, usage: "Run collection with assertions & load test (lerd apiman:run <col> [--iterations N] [--concurrency N])", run: bin/cmd/run.js }
+  - { name: mock, usage: "Start local mock server using saved examples (lerd apiman:mock <col> [port])", run: bin/cmd/mock.js }
+  - { name: env, usage: "Manage environments (lerd apiman:env <list|activate|delete> [id])", run: bin/cmd/env.js }
+  - { name: cookies, usage: "Inspect or clear Cookie Jar (lerd apiman:cookies <list|clear> [domain])", run: bin/cmd/cookies.js }
+  - { name: github, usage: "Pull or push collections with GitHub (lerd apiman:github <pull|push> <owner/repo> [path] [branch])", run: bin/cmd/github.js }
+  - { name: backup, usage: "Export or restore full workspace backup (lerd apiman:backup <export|restore> [file])", run: bin/cmd/backup.js }
 
 mcp:
   skill: SKILL.md
   tools:
     - name: list
-      description: List saved API collections and requests
-      input_schema:
-        type: object
-        properties:
-          site:
-            type: string
-            description: Optional site filter
+      description: List saved collections, environments, history, and preferences
+      input_schema: { type: object, properties: { site: { type: string } } }
       run: bin/cli.js
     - name: send
-      description: Execute an HTTP/REST, GraphQL, WebSocket, or gRPC request
-      input_schema:
-        type: object
-        required: [url]
-        properties:
-          method: { type: string, default: GET }
-          url: { type: string }
-          protocol: { type: string, enum: [http, graphql, ws, grpc], default: http }
-          headers: { type: object }
-          body: { type: string }
-          query: { type: string }
+      description: Execute HTTP/GraphQL/WS/gRPC/SSE/JSON-RPC/MQTT/Socket.IO request with env, Vault secrets, 15 auth schemes, cookies, assertions, optional saveTo file or saveExampleName
+      input_schema: { type: object, required: [url], properties: { method: { type: string, default: GET }, url: { type: string }, protocol: { type: string, enum: [http, graphql, ws, grpc, sse, jsonrpc, mqtt, socketio], default: http }, headers: { type: object }, params: { type: array }, auth: { type: object }, bodyMode: { type: string }, body: { type: string }, query: { type: string }, variables: { type: string }, options: { type: object }, assertions: { type: array }, envId: { type: string }, collectionId: { type: string }, saveTo: { type: string }, saveExampleName: { type: string }, site: { type: string } } }
       run: bin/cli.js
     - name: import
-      description: Import Postman v2.1 JSON, Postman Docs URL, .bru content, or cURL command
-      input_schema:
-        type: object
-        required: [format, content]
-        properties:
-          format: { type: string, enum: [postman, postman_url, bru, curl] }
-          content: { type: string }
-          name: { type: string }
-          site: { type: string }
+      description: Auto-import collection/env from JSON, URL (GitHub/Postman/OpenAPI), local file, folder (Bruno), .zip, cURL, .bru, or .env
+      input_schema: { type: object, required: [content], properties: { format: { type: string, enum: [auto, postman, postman_url, bru, curl, openapi, openapi_url, har, insomnia, thunder, hoppscotch, dotenv], default: auto }, content: { type: string }, zipBase64: { type: string }, name: { type: string }, site: { type: string } } }
+      run: bin/cli.js
+    - name: save
+      description: Save/update a request, collection, folder, duplicate request, or saved response example
+      input_schema: { type: object, properties: { mode: { type: string, enum: [request, collection, folder, duplicate, example] }, collectionId: { type: string }, collectionName: { type: string }, folderId: { type: string }, parentFolderId: { type: string }, name: { type: string }, requestId: { type: string }, request: { type: object }, example: { type: object }, site: { type: string } } }
+      run: bin/cli.js
+    - name: delete
+      description: Delete a collection, folder, request, saved example, or clear history
+      input_schema: { type: object, properties: { target: { type: string }, collectionId: { type: string }, folderId: { type: string }, requestId: { type: string }, exampleId: { type: string }, site: { type: string } } }
+      run: bin/cli.js
+    - name: export
+      description: Export a collection or request as Postman, OpenAPI, Markdown, .bru, or cURL
+      input_schema: { type: object, required: [collectionId], properties: { collectionId: { type: string }, requestId: { type: string }, format: { type: string, enum: [postman, openapi, markdown, bru, curl], default: postman } } }
+      run: bin/cli.js
+    - name: run
+      description: Run a saved collection/folder with assertions & load-test metrics (p50/p95/p99/rps)
+      input_schema: { type: object, required: [collectionId], properties: { collectionId: { type: string }, envId: { type: string }, site: { type: string }, iterations: { type: integer, default: 1 }, concurrency: { type: integer, default: 1 }, delayMs: { type: integer, default: 0 } } }
+      run: bin/cli.js
+    - name: env
+      description: Manage environments (list, upsert, delete, activate)
+      input_schema: { type: object, properties: { action: { type: string, enum: [list, upsert, delete, activate], default: list }, id: { type: string }, env: { type: object } } }
+      run: bin/cli.js
+    - name: cookies
+      description: Inspect or clear the Cookie Jar
+      input_schema: { type: object, properties: { action: { type: string, enum: [list, clear], default: list }, domain: { type: string } } }
+      run: bin/cli.js
+    - name: github
+      description: Pull or push collections (.json or .bru) with a GitHub repository
+      input_schema: { type: object, required: [action, repo], properties: { action: { type: string, enum: [pull, push] }, repo: { type: string }, filePath: { type: string, default: apiman.json }, branch: { type: string, default: main }, token: { type: string }, collectionId: { type: string }, site: { type: string } } }
+      run: bin/cli.js
+    - name: lerd
+      description: Discover local Lerd sites and services for quick API connection
+      input_schema: { type: object, properties: {} }
+      run: bin/cli.js
+    - name: backup
+      description: Export or restore full workspace backup (collections, envs, cookies)
+      input_schema: { type: object, properties: { bundle: { type: string }, bundlePath: { type: string } } }
       run: bin/cli.js
 
 api:
-  - { path: list, methods: [GET], loopback_only: true, run: bin/api-list.js }
-  - { path: send, methods: [POST], loopback_only: true, run: bin/api-send.js }
-  - { path: save, methods: [POST], loopback_only: true, run: bin/api-save.js }
-  - { path: delete, methods: [POST], loopback_only: true, run: bin/api-delete.js }
-  - { path: import, methods: [POST], loopback_only: true, run: bin/api-import.js }
-  - { path: export, methods: [GET], loopback_only: true, run: bin/api-export.js }
-  - { path: github, methods: [POST], loopback_only: true, run: bin/api-github.js }
-  - { path: env, methods: [POST], loopback_only: true, run: bin/api-env.js }
-  - { path: prefs, methods: [POST], loopback_only: true, run: bin/api-prefs.js }
+  - { path: list, methods: [GET], loopback_only: true, run: bin/routes/list.js }
+  - { path: send, methods: [POST], loopback_only: true, run: bin/routes/send.js }
+  - { path: save, methods: [POST], loopback_only: true, run: bin/routes/save.js }
+  - { path: delete, methods: [POST], loopback_only: true, run: bin/routes/delete.js }
+  - { path: import, methods: [POST], loopback_only: true, run: bin/routes/import.js }
+  - { path: export, methods: [GET], loopback_only: true, run: bin/routes/export.js }
+  - { path: github, methods: [POST], loopback_only: true, run: bin/routes/github.js }
+  - { path: env, methods: [POST], loopback_only: true, run: bin/routes/env.js }
+  - { path: prefs, methods: [POST], loopback_only: true, run: bin/routes/prefs.js }
+  - { path: auth, methods: [POST], loopback_only: true, run: bin/routes/auth.js }
+  - { path: cookies, methods: [POST], loopback_only: true, run: bin/routes/cookies.js }
+  - { path: runner, methods: [POST], loopback_only: true, run: bin/routes/runner.js }
+  - { path: lerd, methods: [GET], loopback_only: true, run: bin/routes/lerd.js }
+  - { path: backup, methods: [POST], loopback_only: true, run: bin/routes/backup.js }
 
 ui:
   page: { title: API Man, icon: ui/icon.svg, entry: ui/index.html }

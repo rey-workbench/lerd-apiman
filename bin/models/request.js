@@ -1,90 +1,84 @@
 'use strict';
 
-const crypto = require('node:crypto');
+const { uid, normalizeRequest } = require('./requestSchema');
+const { normalizeCollection, findFolder, findRequestInTree } = require('./tree');
+const { loadStore, saveStore } = require('./storage');
 
-const METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS'];
-const PROTOCOLS = ['http', 'graphql', 'ws', 'grpc'];
-const AUTH_TYPES = ['none', 'bearer', 'basic', 'apikey'];
-const BODY_MODES = ['none', 'json', 'form', 'raw'];
-
-const uid = (prefix = 'req') => `${prefix}_${crypto.randomBytes(5).toString('hex')}`;
-
-function clamp(n, min, max, fallback) {
-  const num = Number(n);
-  return Number.isFinite(num) ? Math.min(max, Math.max(min, Math.round(num))) : fallback;
+function upsertRequest({ collectionId, collectionName, folderId, site = '', request }) {
+  const store = loadStore();
+  let col = store.collections.find((c) => c.id === collectionId);
+  if (!col) {
+    col = normalizeCollection({ id: collectionId || uid('col'), name: collectionName || (site ? `${site} API` : 'Default'), site });
+    store.collections.push(col);
+  }
+  const req = normalizeRequest(request);
+  const existing = findRequestInTree(col, req.id);
+  let resolvedFolderId = '';
+  if (folderId !== undefined) {
+    const target = folderId ? (findFolder(col, folderId)?.folder || col) : col;
+    resolvedFolderId = target === col ? '' : target.id;
+    if (existing && existing.container !== target) {
+      existing.container.requests = existing.container.requests.filter((r) => r.id !== req.id);
+      target.requests.push(req);
+    } else if (existing) {
+      target.requests[target.requests.findIndex((r) => r.id === req.id)] = req;
+    } else {
+      target.requests.push(req);
+    }
+  } else if (existing) {
+    resolvedFolderId = existing.folderId;
+    existing.container.requests[existing.container.requests.findIndex((r) => r.id === req.id)] = req;
+  } else {
+    col.requests.push(req);
+  }
+  saveStore(store);
+  return { collection: col, request: req, folderId: resolvedFolderId };
 }
 
-function normalizeHeaders(headers) {
-  if (!headers) return {};
-  const entries = Array.isArray(headers)
-    ? headers.filter((h) => h && h.key && h.disabled !== true && h.enabled !== false).map((h) => [String(h.key), String(h.value ?? '')])
-    : Object.entries(headers).filter(([k]) => Boolean(k)).map(([k, v]) => [String(k), String(v ?? '')]);
-  return Object.fromEntries(entries);
+function duplicateRequest({ collectionId, requestId }) {
+  const store = loadStore();
+  const col = store.collections.find((c) => c.id === collectionId);
+  if (!col) throw new Error('Collection not found');
+  const found = findRequestInTree(col, requestId);
+  if (!found) throw new Error('Request not found');
+  const copy = normalizeRequest({ ...found.request, id: uid('req'), name: `${found.request.name} (Copy)` });
+  found.container.requests.splice(found.container.requests.findIndex((r) => r.id === requestId) + 1, 0, copy);
+  saveStore(store);
+  return { collection: col, request: copy, folderId: found.folderId };
 }
 
-function normalizeKvRows(rows) {
-  if (!Array.isArray(rows)) return [];
-  return rows.reduce((out, r) => {
-    if (!r || typeof r !== 'object') return out;
-    const key = String(r.key ?? '');
-    const value = String(r.value ?? '');
-    if (key || value) out.push({ key, value, enabled: r.enabled !== false && r.disabled !== true });
-    return out;
-  }, []);
-}
-
-function normalizeAuth(raw = {}) {
-  const s = raw && typeof raw === 'object' ? raw : {};
-  return {
-    type: AUTH_TYPES.includes(s.type) ? s.type : 'none',
-    token: String(s.token || ''),
-    username: String(s.username || ''),
-    password: String(s.password || ''),
-    key: String(s.key || ''),
-    value: String(s.value || ''),
-    in: s.in === 'query' ? 'query' : 'header'
+function saveExample({ collectionId, requestId, example = {} }) {
+  const store = loadStore();
+  const col = store.collections.find((c) => c.id === collectionId);
+  if (!col) throw new Error('Collection not found');
+  const found = findRequestInTree(col, requestId);
+  if (!found) throw new Error('Request not found');
+  const ex = {
+    id: String(example.id || uid('ex')),
+    name: String(example.name || `${example.status || 200} Response`).slice(0, 80),
+    status: Number(example.status || 200),
+    statusText: String(example.statusText || ''),
+    contentType: String(example.contentType || 'application/json'),
+    headers: example.headers && typeof example.headers === 'object' ? example.headers : {},
+    body: String(example.body || '').slice(0, 200000),
+    durationMs: Number(example.durationMs || 0),
+    savedAt: example.savedAt || new Date().toISOString()
   };
+  const list = Array.isArray(found.request.examples) ? found.request.examples.filter((x) => x.id !== ex.id) : [];
+  found.request.examples = [ex, ...list].slice(0, 10);
+  saveStore(store);
+  return { collection: col, request: found.request, example: ex };
 }
 
-function normalizeOptions(raw = {}) {
-  const s = raw && typeof raw === 'object' ? raw : {};
-  return { timeoutMs: clamp(s.timeoutMs, 1000, 120000, 30000), followRedirects: s.followRedirects !== false, insecure: s.insecure !== false };
+function deleteExample({ collectionId, requestId, exampleId }) {
+  const store = loadStore();
+  const col = store.collections.find((c) => c.id === collectionId);
+  if (!col) throw new Error('Collection not found');
+  const found = findRequestInTree(col, requestId);
+  if (!found) throw new Error('Request not found');
+  found.request.examples = (found.request.examples || []).filter((x) => x.id !== exampleId);
+  saveStore(store);
+  return { collection: col, request: found.request };
 }
 
-function inferBodyMode(rawBody, bodyMode) {
-  if (BODY_MODES.includes(bodyMode)) return bodyMode;
-  const trimmed = String(rawBody || '').trim();
-  if (!trimmed) return 'none';
-  return (trimmed.startsWith('{') || trimmed.startsWith('[')) ? 'json' : 'raw';
-}
-
-function normalizeRequest(raw = {}) {
-  const protocol = PROTOCOLS.includes(raw.protocol) ? raw.protocol : 'http';
-  const method = METHODS.includes(String(raw.method || '').toUpperCase())
-    ? String(raw.method).toUpperCase()
-    : (protocol === 'graphql' ? 'POST' : 'GET');
-  const body = typeof raw.body === 'string' ? raw.body : (raw.body ? JSON.stringify(raw.body, null, 2) : '');
-  const bodyMode = inferBodyMode(body, raw.bodyMode);
-  const contentType = raw.contentType ? String(raw.contentType) : (bodyMode === 'raw' ? 'text/plain' : 'application/json');
-
-  return {
-    id: String(raw.id || uid('req')),
-    name: String(raw.name || raw.url || 'Untitled Request').slice(0, 120),
-    protocol,
-    method,
-    url: String(raw.url || ''),
-    params: normalizeKvRows(raw.params),
-    headers: normalizeHeaders(raw.headers),
-    headersDisabled: normalizeHeaders(raw.headersDisabled),
-    auth: normalizeAuth(raw.auth),
-    bodyMode,
-    contentType,
-    body,
-    form: normalizeKvRows(raw.form),
-    query: String(raw.query || ''),
-    variables: String(raw.variables || ''),
-    options: normalizeOptions(raw.options)
-  };
-}
-
-module.exports = { METHODS, PROTOCOLS, uid, clamp, inferBodyMode, normalizeRequest };
+module.exports = { upsertRequest, duplicateRequest, saveExample, deleteExample };

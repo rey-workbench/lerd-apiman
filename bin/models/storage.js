@@ -4,27 +4,19 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { normalizeCollection } = require('./tree');
 
-function dataDir() {
-  const dir = process.env.LERD_PLUGIN_DATA || path.join(__dirname, '..', '..', '.data');
-  fs.mkdirSync(dir, { recursive: true });
-  return dir;
-}
-
-function filePath(name) {
-  return path.join(dataDir(), name);
-}
+const dataDir = () => process.env.LERD_PLUGIN_DATA || path.join(__dirname, '..', '..', '.data');
+const filePath = (name) => path.join(dataDir(), name);
 
 function readJson(name, fallback) {
-  const file = filePath(name);
-  if (!fs.existsSync(file)) return fallback;
   try {
-    return JSON.parse(fs.readFileSync(file, 'utf8'));
+    return JSON.parse(fs.readFileSync(filePath(name), 'utf8'));
   } catch {
     return fallback;
   }
 }
 
 function writeJson(name, data) {
+  fs.mkdirSync(dataDir(), { recursive: true });
   const file = filePath(name);
   const tmp = `${file}.tmp.${process.pid}`;
   fs.writeFileSync(tmp, JSON.stringify(data, null, 2));

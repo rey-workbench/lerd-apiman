@@ -10,10 +10,10 @@ const { normalizePrefs, countRequests, firstRequestInTree } = {
   ...require('../bin/models/workspace'),
   ...require('../bin/models/tree')
 };
-const colModel = require('../bin/models/collectionModel');
-const reqModel = require('../bin/models/requestModel');
-const envModel = require('../bin/models/envModel');
-const historyModel = require('../bin/models/historyModel');
+const colModel = require('../bin/models/collection');
+const reqModel = require('../bin/models/request');
+const envModel = require('../bin/models/env');
+const historyModel = require('../bin/models/history');
 const { dispatch } = require('../bin/api');
 
 function withTempData(prefix, fn) {

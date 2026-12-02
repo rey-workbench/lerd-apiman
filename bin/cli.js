@@ -2,29 +2,22 @@
 'use strict';
 
 const fs = require('node:fs');
-const { listCollections } = require('./models/collectionModel');
-const { parseBru } = require('./services/bruParser');
-const { executeRequest } = require('./services/protocolClient');
-const { handleImport, handleGithub } = require('./controllers/collectionController');
+const { dispatch } = require('./api');
+const { listCollections } = require('./models/collection');
+const { parseBru } = require('./services/codecs/bru/parser');
+const { runRequest } = require('./controllers/workspace');
+const { handleImport, handleGithub } = require('./controllers/collection');
+const { runCollection } = require('./services/runner');
+const { startMockServer } = require('./services/mock');
+const { parseFlag, runExtraCli } = require('./cmd/extras');
 
 async function runMcp() {
   const raw = fs.readFileSync(0, 'utf8').trim();
   const args = raw ? JSON.parse(raw) : {};
-  const tool = process.env.LERD_MCP_TOOL || '';
-
-  if (tool === 'list') {
-    process.stdout.write(JSON.stringify({ collections: listCollections(args.site || '') }, null, 2));
-    return;
-  }
-  if (tool === 'send') {
-    process.stdout.write(JSON.stringify(await executeRequest(args), null, 2));
-    return;
-  }
-  if (tool === 'import') {
-    process.stdout.write(JSON.stringify(await handleImport(args), null, 2));
-    return;
-  }
-  throw new Error(`Unknown MCP tool: ${tool}`);
+  const rawTool = process.env.LERD_MCP_TOOL || '';
+  const action = rawTool === 'run' ? 'runner' : rawTool;
+  const res = await dispatch(action, { body: args, site: args.site || process.env.LERD_SITE || '' });
+  process.stdout.write(JSON.stringify(res, null, 2));
 }
 
 async function runCli(cmdOverride, argsOverride) {
@@ -33,30 +26,25 @@ async function runCli(cmdOverride, argsOverride) {
   const rest = cmdOverride || process.env.LERD_COMMAND ? argv : argv.slice(1);
   const site = process.env.LERD_SITE || '';
 
+  if (await runExtraCli(cmd, rest, site)) return;
+
   if (cmd === 'send') {
     const target = rest[0];
-    if (!target) throw new Error('Usage: lerd apiman:send <url | file.bru> [method]');
+    if (!target) throw new Error('Usage: lerd apiman:send <url | file.bru> [method] [--out <file>]');
     const req = target.endsWith('.bru') && fs.existsSync(target)
       ? parseBru(fs.readFileSync(target, 'utf8'), target)
-      : { url: target, method: rest[1] || 'GET' };
-    const res = await executeRequest(req);
-    process.stdout.write(`${res.status} ${res.statusText} (${res.durationMs}ms)\n${res.body}\n`);
+      : { url: target, method: (rest[1] && !rest[1].startsWith('--') ? rest[1] : 'GET') };
+    const saveTo = parseFlag(rest, '--out') || '';
+    const res = await runRequest({ request: req, site, saveTo });
+    process.stdout.write(`${res.status} ${res.statusText} (${res.durationMs}ms)${saveTo ? ` -> ${saveTo}` : ''}\n${res.body}\n`);
     return;
   }
 
   if (cmd === 'import') {
-    const fileOrUrl = rest[0];
-    if (!fileOrUrl) throw new Error('Usage: lerd apiman:import <file.bru | file.json | https://documenter.getpostman.com/... | "curl ...">');
-    let format = 'postman_url';
-    let content = fileOrUrl;
-    if (fs.existsSync(fileOrUrl)) {
-      content = fs.readFileSync(fileOrUrl, 'utf8');
-      format = fileOrUrl.endsWith('.bru') ? 'bru' : 'postman';
-    } else if (/^\s*curl\b/i.test(fileOrUrl)) {
-      format = 'curl';
-    }
-    const col = await handleImport({ format, content, site });
-    process.stdout.write(`Imported "${col.name}" (${col.requests.length} requests)\n`);
+    const [fileOrUrl, name] = rest;
+    if (!fileOrUrl) throw new Error('Usage: lerd apiman:import <file | folder | .zip | url | "curl ..."> [name]');
+    const col = await handleImport({ format: 'auto', content: fileOrUrl, name, site });
+    process.stdout.write(`Imported "${col.name}" (${(col.requests || []).length} root requests)\n`);
     return;
   }
 
@@ -67,6 +55,25 @@ async function runCli(cmdOverride, argsOverride) {
     const res = await handleGithub({ action, repo, filePath, branch, collectionId: cols[0] && cols[0].id, site });
     process.stdout.write(JSON.stringify(res, null, 2) + '\n');
     return;
+  }
+
+  if (cmd === 'run') {
+    const col = rest[0];
+    if (!col) throw new Error('Usage: lerd apiman:run <collection> [--iterations N] [--concurrency N]');
+    const iterations = Number(parseFlag(rest, '--iterations') || 1);
+    const concurrency = Number(parseFlag(rest, '--concurrency') || 1);
+    const report = await runCollection({ collectionId: col, iterations, concurrency, site });
+    process.stdout.write(JSON.stringify(report, null, 2) + '\n');
+    if (report.failed > 0) process.exit(1);
+    return;
+  }
+
+  if (cmd === 'mock') {
+    const [col, port] = rest;
+    if (!col) throw new Error('Usage: lerd apiman:mock <collection-id-or-name> [port]');
+    const m = await startMockServer({ collectionId: col, port, site });
+    process.stdout.write(`Mock server listening on http://127.0.0.1:${m.port} (${m.routes} routes)\n`);
+    return new Promise(() => {});
   }
 
   throw new Error(`Unknown command: ${cmd}`);

@@ -1,6 +1,7 @@
 'use strict';
 
-const { uid, clamp, normalizeRequest } = require('./request');
+const crypto = require('node:crypto');
+const { uid, clamp, normalizeRequest } = require('./requestSchema');
 
 const FONT_SIZES = [12, 13, 14, 15];
 
@@ -39,11 +40,22 @@ function normalizePrefs(raw = {}) {
   };
 }
 
+function dynamicVar(key) {
+  if (key === '$uuid') return crypto.randomUUID();
+  if (key === '$timestamp') return String(Math.floor(Date.now() / 1000));
+  if (key === '$isoTimestamp') return new Date().toISOString();
+  if (key === '$randomInt') return String(Math.floor(Math.random() * 100000));
+  if (key === '$randomEmail') return `user_${crypto.randomBytes(3).toString('hex')}@example.test`;
+  if (key === '$randomString') return crypto.randomBytes(6).toString('hex');
+  return null;
+}
+
 function interpolate(str, vars = {}) {
   if (typeof str !== 'string' || !str.includes('{{')) return str;
-  return str.replace(/\{\{\s*([^{}]+?)\s*\}\}/g, (match, key) => (
-    Object.prototype.hasOwnProperty.call(vars, key) ? String(vars[key]) : match
-  ));
+  return str.replace(/\{\{\s*([^{}]+?)\s*\}\}/g, (match, key) => {
+    if (key.startsWith('$')) { const dyn = dynamicVar(key); if (dyn !== null) return dyn; }
+    return Object.prototype.hasOwnProperty.call(vars, key) ? String(vars[key]) : match;
+  });
 }
 
 function applyVariables(rawReq, vars = {}) {
@@ -53,19 +65,20 @@ function applyVariables(rawReq, vars = {}) {
     const nk = interpolate(k, vars);
     if (nk) headers[nk] = interpolate(v, vars);
   }
+  const auth = { ...r.auth };
+  for (const [k, v] of Object.entries(auth)) {
+    if (typeof v === 'string' && !['type', 'in', 'grantType'].includes(k)) auth[k] = interpolate(v, vars);
+  }
+  const options = { ...r.options };
+  if (options.certPath) options.certPath = interpolate(options.certPath, vars);
+  if (options.keyPath) options.keyPath = interpolate(options.keyPath, vars);
   return {
     ...r,
     url: interpolate(r.url, vars),
     params: r.params.map((p) => ({ ...p, key: interpolate(p.key, vars), value: interpolate(p.value, vars) })),
     headers,
-    auth: {
-      ...r.auth,
-      token: interpolate(r.auth.token, vars),
-      username: interpolate(r.auth.username, vars),
-      password: interpolate(r.auth.password, vars),
-      key: interpolate(r.auth.key, vars),
-      value: interpolate(r.auth.value, vars)
-    },
+    auth,
+    options,
     body: interpolate(r.body, vars),
     form: r.form.map((f) => ({ ...f, key: interpolate(f.key, vars), value: interpolate(f.value, vars) })),
     query: interpolate(r.query, vars),

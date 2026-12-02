@@ -2,8 +2,11 @@
 'use strict';
 
 const fs = require('node:fs');
-const { getWorkspaceState, runRequest, handleEnv, handlePrefs } = require('./controllers/workspaceController');
-const { handleSave, handleDelete, handleImport, handleExport, handleGithub } = require('./controllers/collectionController');
+const { getWorkspaceState, runRequest, handleEnv, handlePrefs, handleAuthFetch, handleCookies } = require('./controllers/workspace');
+const { handleSave, handleDelete, handleImport, handleExport, handleGithub } = require('./controllers/collection');
+const { runCollection } = require('./services/runner');
+const { listLocalTargets } = require('./services/lerd');
+const { exportWorkspaceBackup, importWorkspaceBackup } = require('./services/codecs/exporters');
 
 async function dispatch(action, { body = {}, query = new URLSearchParams(), site = '' } = {}) {
   if (action === 'list') return getWorkspaceState(site);
@@ -21,6 +24,14 @@ async function dispatch(action, { body = {}, query = new URLSearchParams(), site
   if (action === 'github') return handleGithub({ ...body, site });
   if (action === 'env') return handleEnv(body);
   if (action === 'prefs') return handlePrefs(body);
+  if (action === 'auth') return handleAuthFetch(body);
+  if (action === 'cookies') return handleCookies(body);
+  if (action === 'runner') return runCollection({ ...body, site });
+  if (action === 'lerd') return listLocalTargets();
+  if (action === 'backup') {
+    if (body.bundlePath) return importWorkspaceBackup(fs.readFileSync(body.bundlePath, 'utf8'));
+    return body.bundle ? importWorkspaceBackup(body.bundle) : exportWorkspaceBackup();
+  }
   throw new Error(`Unknown API action: ${action || '(empty)'}`);
 }
 
