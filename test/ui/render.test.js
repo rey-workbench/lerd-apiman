@@ -6,28 +6,21 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 
-const UI_DIR = path.join(__dirname, '..', 'ui');
+const UI_DIR = path.join(__dirname, '..', '..', 'ui');
 
 function makeNode(tag) {
-  const node = {
+  return {
     tagName: String(tag || '').toUpperCase(),
     style: { props: {}, setProperty(k, v) { this.props[k] = v; }, removeProperty(k) { delete this.props[k]; } },
     classList: { set: new Set(), add(...c) { c.forEach((x) => this.set.add(x)); }, remove(...c) { c.forEach((x) => this.set.delete(x)); }, toggle() {} },
-    children: [],
-    attrs: {},
-    setAttribute(k, v) { this.attrs[k] = v; },
-    getAttribute(k) { return this.attrs[k]; },
-    addEventListener() {},
-    removeEventListener() {},
-    appendChild(c) { this.children.push(c); return c; },
-    querySelector() { return null; },
+    children: [], attrs: {},
+    setAttribute(k, v) { this.attrs[k] = v; }, getAttribute(k) { return this.attrs[k]; },
+    addEventListener() {}, removeEventListener() {},
+    appendChild(c) { this.children.push(c); return c; }, querySelector() { return null; },
     getBoundingClientRect() { return { width: 1000, height: 700 }; },
-    showModal() {},
-    close() {},
-    remove() {},
+    showModal() {}, close() {}, remove() {},
     set innerHTML(_v) { this.children = []; }
   };
-  return node;
 }
 
 function loadPageContext(htmlName, listData) {
@@ -37,17 +30,12 @@ function loadPageContext(htmlName, listData) {
   const sandbox = {
     window: null,
     document: {
-      documentElement: makeNode('html'),
-      body: makeNode('body'),
-      createElement: makeNode,
-      createElementNS: (_ns, t) => makeNode(t),
+      documentElement: makeNode('html'), body: makeNode('body'),
+      createElement: makeNode, createElementNS: (_ns, t) => makeNode(t),
       createTextNode: (t) => ({ textContent: String(t) }),
-      getElementById: () => root,
-      querySelector: () => null
+      getElementById: () => root, querySelector: () => null
     },
-    location: { search: '' },
-    URLSearchParams,
-    ResizeObserver: class { observe() {} },
+    location: { search: '' }, URLSearchParams, ResizeObserver: class { observe() {} },
     setTimeout, clearTimeout, console, JSON, Object, Array, String, Number, Boolean, Math, Set, Map, Promise, Error, Date, RegExp,
     encodeURIComponent, decodeURIComponent, btoa: (s) => Buffer.from(s).toString('base64')
   };
@@ -55,9 +43,7 @@ function loadPageContext(htmlName, listData) {
   sandbox.window.parent = { postMessage() {} };
   sandbox.window.addEventListener = () => {};
   const ctx = vm.createContext(sandbox);
-  for (const s of scripts) {
-    vm.runInContext(fs.readFileSync(path.join(UI_DIR, s), 'utf8'), ctx, { filename: s });
-  }
+  for (const s of scripts) vm.runInContext(fs.readFileSync(path.join(UI_DIR, s), 'utf8'), ctx, { filename: s });
   sandbox.window.lerd.api = async (p) => (p.startsWith('list') ? JSON.stringify(listData) : '{}');
   return { UI: sandbox.window.UI, root };
 }
@@ -74,13 +60,11 @@ const SAMPLE_LIST = {
   prefs: { layout: 'vertical', sidebarOpen: true, sidebarSide: 'left', sidebarWidth: 280, splitRatio: 48, windowHeight: 0, density: 'comfortable', fontSize: 13, wordWrap: true }
 };
 
-test('UI AppView & all modals render without runtime errors', async () => {
+test('ui: AppView, site tab & all modals render without runtime errors', async () => {
   const { UI, root } = loadPageContext('index.html', SAMPLE_LIST);
   await UI.AppView(root);
   assert.ok(root.children.length > 0);
-  const win = root.children[0];
-  assert.equal(win.style.props['--apiman-sidebar-w'], '280px');
-
+  assert.equal(root.children[0].style.props['--apiman-sidebar-w'], '280px');
   UI.ImportModal({ onSubmit: async () => {} });
   UI.GithubModal({ collections: SAMPLE_LIST.collections, activeColId: 'col_1', onSubmit: async () => {} });
   UI.CollectionModal({ onSubmit: async () => {} });
@@ -88,9 +72,12 @@ test('UI AppView & all modals render without runtime errors', async () => {
   UI.ExportModal({ collections: SAMPLE_LIST.collections, activeColId: 'col_1', activeReq: SAMPLE_LIST.collections[0].folders[0].requests[0], onFetchExport: async () => ({ filename: 'a.json', content: '{}' }) });
   UI.EnvModal({ environments: SAMPLE_LIST.environments, activeEnvId: 'env_1', onSaveEnv: async () => SAMPLE_LIST, onDeleteEnv: async () => SAMPLE_LIST, onActivateEnv: async () => SAMPLE_LIST });
   UI.WindowSettingsModal({ prefs: SAMPLE_LIST.prefs, onUpdate: () => {}, onReset: () => {} });
+  const siteCtx = loadPageContext('site.html', SAMPLE_LIST);
+  await siteCtx.UI.AppView(siteCtx.root);
+  assert.ok(siteCtx.root.children.length > 0);
 });
 
-test('UI CompactCard renders without runtime errors', async () => {
+test('ui: CompactCard renders without runtime errors', async () => {
   const { UI, root } = loadPageContext('card.html', SAMPLE_LIST);
   await UI.CompactCard(root);
   assert.ok(root.children.length > 0);

@@ -1,0 +1,57 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const http = require('node:http');
+const path = require('node:path');
+const { withTmpData } = require('../helpers');
+const { parseFlag, runExtraCli } = require('../../bin/cmd/extras');
+const { dispatch } = require('../../bin/api');
+const { listLocalTargets } = require('../../bin/services/lerd');
+
+test('integration/cli: parseFlag & runExtraCli export --out and backup export/restore', async () => {
+  assert.equal(parseFlag(['col', 'postman', '--out', '/tmp/a.json'], '--out'), '/tmp/a.json');
+  assert.equal(parseFlag(['col'], '--out'), null);
+  await withTmpData('apiman-cli-', async (tmp) => {
+    const col = await dispatch('import', { body: { content: 'curl https://api.test/ping', name: 'CLI Col' } });
+    const expFile = path.join(tmp, 'out.md');
+    const bakFile = path.join(tmp, 'bak.json');
+    const origWrite = process.stdout.write;
+    process.stdout.write = () => true;
+    try {
+      await runExtraCli('export', [col.id, 'markdown', '--out', expFile], '');
+      assert.match(fs.readFileSync(expFile, 'utf8'), /# CLI Col/);
+      await runExtraCli('backup', ['export', bakFile], '');
+      assert.equal(JSON.parse(fs.readFileSync(bakFile, 'utf8')).apimanBackup, 1);
+      await dispatch('delete', { body: { collectionId: col.id } });
+      await runExtraCli('backup', ['restore', bakFile], '');
+      assert.equal((await dispatch('list')).collections.length, 1);
+    } finally {
+      process.stdout.write = origWrite;
+    }
+  });
+});
+
+test('integration/cli: listLocalTargets reads Lerd /api/sites & /api/services with Bearer token', async () => {
+  let seenAuth = '';
+  const srv = http.createServer((req, res) => {
+    seenAuth = req.headers.authorization || '';
+    res.setHeader('Content-Type', 'application/json');
+    if (req.url === '/api/sites') return res.end(JSON.stringify([{ name: 'blog', domains: ['blog.test'], framework: 'laravel', secured: true }]));
+    if (req.url === '/api/services') return res.end(JSON.stringify([{ name: 'mysql', running: true, port: 3306 }]));
+    res.statusCode = 404; res.end('{}');
+  });
+  await new Promise((r) => srv.listen(0, '127.0.0.1', r));
+  const [prevUrl, prevTok] = [process.env.LERD_API_URL, process.env.LERD_API_TOKEN];
+  process.env.LERD_API_URL = `http://127.0.0.1:${srv.address().port}`;
+  process.env.LERD_API_TOKEN = 'test-lerd-token';
+  try {
+    const out = await listLocalTargets();
+    assert.deepEqual([out.available, out.sites[0].name, out.services[0].name, seenAuth], [true, 'blog', 'mysql', 'Bearer test-lerd-token']);
+  } finally {
+    if (prevUrl === undefined) delete process.env.LERD_API_URL; else process.env.LERD_API_URL = prevUrl;
+    if (prevTok === undefined) delete process.env.LERD_API_TOKEN; else process.env.LERD_API_TOKEN = prevTok;
+    srv.close();
+  }
+});
