@@ -30,10 +30,10 @@ function walkDir(dir, rootReal, site, depth = 0) {
   const requests = [];
   const entries = fs.readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name));
   for (const ent of entries) {
-    if (SKIP_DIRS.has(ent.name) || ent.name.startsWith('.')) continue;
+    if (SKIP_DIRS.has(ent.name) || ent.name.startsWith('.') || ent.isSymbolicLink()) continue;
     const full = path.join(dir, ent.name);
     const real = fs.realpathSync(full);
-    if (!real.startsWith(rootReal)) continue;
+    if (real !== rootReal && !real.startsWith(rootReal + path.sep)) continue;
     if (ent.isDirectory()) {
       const sub = walkDir(full, rootReal, site, depth + 1);
       if (sub.folders.length || sub.requests.length) folders.push({ name: ent.name, folders: sub.folders, requests: sub.requests });
@@ -68,9 +68,10 @@ function importDirectory(dirPath, { name, fallbackName, site = '' } = {}) {
   return normalizeCollection({ name: colName, site, source: `dir:${path.basename(realRoot)}`, folders: tree.folders, requests: tree.requests });
 }
 
+const PY_UNZIP = "import os,sys,zipfile;z=zipfile.ZipFile(sys.argv[1]);d=os.path.realpath(sys.argv[2]);ns=z.infolist();t=0\nif len(ns)>500: raise SystemExit('Zip has too many entries')\nfor i in ns:\n if (i.external_attr>>16)&0o170000==0o120000 or i.filename.startswith('/') or '..' in i.filename.split('/'): raise SystemExit('Unsafe zip entry')\n t+=i.file_size\n if t>20*1024*1024: raise SystemExit('Zip exceeds 20MB limit')\n p=os.path.realpath(os.path.join(d,i.filename))\n if p!=d and not p.startswith(d+os.sep): raise SystemExit('Zip slip')\n if not i.is_dir(): os.makedirs(os.path.dirname(p),exist_ok=True); open(p,'wb').write(z.read(i))";
+
 function extractZip(zipFile, destDir) {
-  try { execFileSync('unzip', ['-qq', '-o', zipFile, '-d', destDir], { stdio: 'ignore' }); }
-  catch { execFileSync('python3', ['-m', 'zipfile', '-e', zipFile, destDir], { stdio: 'ignore' }); }
+  execFileSync('python3', ['-c', PY_UNZIP, zipFile, destDir], { stdio: 'pipe' });
 }
 
 function importZip({ zipPath, zipBase64, fileName, name, site = '' }) {

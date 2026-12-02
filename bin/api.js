@@ -7,6 +7,7 @@ const { handleSave, handleDelete, handleImport, handleExport, handleGithub } = r
 const { runCollection } = require('./services/runner');
 const { listLocalTargets } = require('./services/lerd');
 const { exportWorkspaceBackup, importWorkspaceBackup } = require('./services/codecs/exporters');
+const { isProcPath } = require('./services/auth/vault');
 
 async function dispatch(action, { body = {}, query = new URLSearchParams(), site = '' } = {}) {
   if (action === 'list') return getWorkspaceState(site);
@@ -29,7 +30,10 @@ async function dispatch(action, { body = {}, query = new URLSearchParams(), site
   if (action === 'runner') return runCollection({ ...body, site });
   if (action === 'lerd') return listLocalTargets();
   if (action === 'backup') {
-    if (body.bundlePath) return importWorkspaceBackup(fs.readFileSync(body.bundlePath, 'utf8'));
+    if (body.bundlePath) {
+      if (isProcPath(body.bundlePath)) throw new Error('Reading /proc/* is forbidden');
+      return importWorkspaceBackup(fs.readFileSync(body.bundlePath, 'utf8'));
+    }
     return body.bundle ? importWorkspaceBackup(body.bundle) : exportWorkspaceBackup();
   }
   throw new Error(`Unknown API action: ${action || '(empty)'}`);

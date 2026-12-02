@@ -1,10 +1,12 @@
 'use strict';
 
 const fs = require('node:fs');
+const { isProcPath } = require('../auth/vault');
 
 function resolveLocalFile(raw) {
   const s = String(raw || '').trim();
   if (!s || s.includes('\n') || /^https?:\/\//i.test(s) || s.startsWith('{') || s.startsWith('[')) return null;
+  if (isProcPath(s)) throw new Error('Reading /proc/* is forbidden');
   try {
     if (fs.existsSync(s) && fs.statSync(s).isFile()) return fs.readFileSync(s, 'utf8');
   } catch { /* ignore */ }
@@ -50,6 +52,7 @@ async function fetchAutoUrl(rawUrl) {
 }
 
 function stripImportedLocalPaths(node) {
+  if (!node || typeof node !== 'object') return node;
   for (const r of node.requests || []) {
     r.binaryPath = '';
     if (r.options) { delete r.options.certPath; delete r.options.keyPath; }

@@ -35,13 +35,13 @@ function handleDelete({ target, site = '', collectionId, folderId, requestId, ex
 
 async function handleImport({ format = 'auto', content = '', zipBase64 = '', fileName = '', name, site = '' }) {
   const fs = require('node:fs');
-  if (zipBase64) return upsertCollection(importZip({ zipBase64, fileName, name, site }));
+  if (zipBase64) return upsertCollection(stripImportedLocalPaths(importZip({ zipBase64, fileName, name, site })));
   if (!content) throw new Error('content is required');
   const trimmedIn = String(content).trim();
   if (!trimmedIn.includes('\n') && fs.existsSync(trimmedIn)) {
     const st = fs.statSync(trimmedIn);
-    if (st.isDirectory()) return upsertCollection(importDirectory(trimmedIn, { name, site }));
-    if (st.isFile() && /\.zip$/i.test(trimmedIn)) return upsertCollection(importZip({ zipPath: trimmedIn, name, site }));
+    if (st.isDirectory()) return upsertCollection(stripImportedLocalPaths(importDirectory(trimmedIn, { name, site })));
+    if (st.isFile() && /\.zip$/i.test(trimmedIn)) return upsertCollection(stripImportedLocalPaths(importZip({ zipPath: trimmedIn, name, site })));
   }
   let raw = resolveLocalFile(content) ?? content;
   let fmt = format || 'auto';
