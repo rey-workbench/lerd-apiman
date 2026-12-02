@@ -1,11 +1,10 @@
 'use strict';
 
-const fs = require('node:fs');
 const { normalizeRequest } = require('../models/requestSchema');
 const { applyVariables } = require('../models/workspace');
 const { listCollections } = require('../models/collection');
 const { saveExample } = require('../models/request');
-const { loadEnvironments, upsertEnvironment, deleteEnvironment, setActiveEnvironment, resolveEnvVars } = require('../models/env');
+const { loadEnvironments, upsertEnvironment, deleteEnvironment, setActiveEnvironment, resolveEnvVarsWithVault } = require('../models/env');
 const { loadHistory, addHistoryEntry, loadPrefs, savePrefs } = require('../models/history');
 const { loadJar, storeCookiesFromResponse, getCookieHeaderForUrl, clearCookies } = require('../models/cookie');
 const { executeRequest } = require('../services/transport/protocol');
@@ -13,7 +12,7 @@ const { executeNodeHttp } = require('../services/transport/nodeHttp');
 const { fetchOAuth2Token } = require('../services/auth/signer');
 const { fetchGcpToken } = require('../services/auth/cloud');
 const { resolveInheritedAuth } = require('../services/auth/apply');
-const { resolveVaultDeep, resolvePemValue } = require('../services/auth/vault');
+const { resolvePemValue } = require('../services/auth/vault');
 const { runAssertions, applyExtracts } = require('../services/runner');
 
 function getWorkspaceState(site = '') {
@@ -34,12 +33,12 @@ async function runRequest(payload) {
   const templateReq = rawTemplate.auth && rawTemplate.auth.type === 'inherit'
     ? resolveInheritedAuth(rawTemplate, listCollections(site), collectionId)
     : rawTemplate;
-  const vars = resolveEnvVars({
+  const vars = await resolveEnvVarsWithVault({
     envId,
     site: site || process.env.LERD_SITE || '',
     domain: domain || process.env.LERD_DOMAIN || ''
   });
-  const resolvedReq = await resolveVaultDeep(applyVariables(templateReq, vars));
+  const resolvedReq = applyVariables(templateReq, vars);
   if (resolvedReq.options.certPath) resolvedReq.options.cert = await resolvePemValue(resolvedReq.options.certPath);
   if (resolvedReq.options.keyPath) resolvedReq.options.key = await resolvePemValue(resolvedReq.options.keyPath);
   if (resolvedReq.options.useCookies && resolvedReq.url.startsWith('http') && !Object.keys(resolvedReq.headers).some((k) => k.toLowerCase() === 'cookie')) {
@@ -59,11 +58,10 @@ async function runRequest(payload) {
     method: resolvedReq.protocol === 'graphql' ? 'POST' : resolvedReq.method, url: resolvedReq.url,
     status: res.status, statusText: res.statusText, durationMs: res.durationMs, size: res.size, ok: res.ok, request: templateReq
   });
-  if (payload && payload.saveTo) fs.writeFileSync(String(payload.saveTo), res.body || '', 'utf8');
   if (payload && payload.saveExampleName && collectionId && templateReq.id) {
     try { saveExample({ collectionId, requestId: templateReq.id, example: { name: payload.saveExampleName, status: res.status, statusText: res.statusText, contentType: res.contentType, headers: res.headers, body: res.body, durationMs: res.durationMs } }); } catch { /* ignore if unsaved */ }
   }
-  return { ...res, assertions, extracted, historyEntry, ...(payload && payload.saveTo ? { savedTo: String(payload.saveTo) } : {}) };
+  return { ...res, assertions, extracted, historyEntry };
 }
 
 function handleEnv(payload = {}) {

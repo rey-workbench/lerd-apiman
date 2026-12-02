@@ -2,6 +2,7 @@
 
 const { normalizeEnvironment } = require('./workspace');
 const { readJson, writeJson } = require('./storage');
+const { resolveVaultDeep } = require('../services/auth/vault');
 
 function loadEnvironments() {
   const parsed = readJson('environments.json', { activeEnvId: '', environments: [] });
@@ -60,10 +61,20 @@ function resolveEnvVars({ envId, site = '', domain = '' } = {}) {
   return vars;
 }
 
+async function resolveEnvVarsWithVault({ envId, site = '', domain = '' } = {}) {
+  const { activeEnvId, environments } = loadEnvironments();
+  const targetId = envId !== undefined ? envId : activeEnvId;
+  const env = environments.find((e) => e.id === targetId);
+  const vars = resolveEnvVars({ envId, site, domain });
+  if (!env || env.imported) return vars;
+  return resolveVaultDeep(vars);
+}
+
 module.exports = {
   loadEnvironments,
   upsertEnvironment,
   deleteEnvironment,
   setActiveEnvironment,
-  resolveEnvVars
+  resolveEnvVars,
+  resolveEnvVarsWithVault
 };

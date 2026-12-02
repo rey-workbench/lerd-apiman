@@ -19,6 +19,7 @@ function normalizeEnvironment(raw = {}) {
   return {
     id: String(raw.id || uid('env')),
     name: String(raw.name || 'Environment').slice(0, 80),
+    ...(raw.imported ? { imported: true } : {}),
     variables: vars
   };
 }

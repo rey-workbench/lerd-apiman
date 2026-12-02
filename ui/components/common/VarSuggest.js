@@ -7,12 +7,7 @@
     { key: '$isoTimestamp', kind: 'dyn', hint: 'ISO-8601 UTC timestamp' },
     { key: '$randomInt', kind: 'dyn', hint: 'Random integer' },
     { key: '$randomEmail', kind: 'dyn', hint: 'Random test email' },
-    { key: '$randomString', kind: 'dyn', hint: 'Random hex string' },
-    { key: '$env.API_KEY', kind: 'vault', hint: 'OS / Lerd env_provider var' },
-    { key: '$file./path/secret', kind: 'vault', hint: 'Read local secret file' },
-    { key: '$vault.secret/app#token', kind: 'vault', hint: 'HashiCorp Vault KV' },
-    { key: '$op.Vault/Item/field', kind: 'vault', hint: '1Password CLI secret' },
-    { key: '$aws_sm.secretId#key', kind: 'vault', hint: 'AWS Secrets Manager' }
+    { key: '$randomString', kind: 'dyn', hint: 'Random hex string' }
   ];
 
   function buildItems(vars = {}, query = '') {

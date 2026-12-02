@@ -28,8 +28,8 @@ mcp:
       input_schema: { type: object, properties: { site: { type: string } } }
       run: bin/cli.js
     - name: send
-      description: Execute HTTP/GraphQL/WS/gRPC/SSE/JSON-RPC/MQTT/Socket.IO request with env, Vault secrets, 15 auth schemes, cookies, assertions, optional saveTo file or saveExampleName
-      input_schema: { type: object, required: [url], properties: { method: { type: string, default: GET }, url: { type: string }, protocol: { type: string, enum: [http, graphql, ws, grpc, sse, jsonrpc, mqtt, socketio], default: http }, headers: { type: object }, params: { type: array }, auth: { type: object }, bodyMode: { type: string }, body: { type: string }, query: { type: string }, variables: { type: string }, options: { type: object }, assertions: { type: array }, envId: { type: string }, collectionId: { type: string }, saveTo: { type: string }, saveExampleName: { type: string }, site: { type: string } } }
+      description: Execute HTTP/GraphQL/WS/gRPC/SSE/JSON-RPC/MQTT/Socket.IO request with env, Vault secrets (from local env), 15 auth schemes, cookies, assertions, optional saveExampleName
+      input_schema: { type: object, required: [url], properties: { method: { type: string, default: GET }, url: { type: string }, protocol: { type: string, enum: [http, graphql, ws, grpc, sse, jsonrpc, mqtt, socketio], default: http }, headers: { type: object }, params: { type: array }, auth: { type: object }, bodyMode: { type: string }, body: { type: string }, query: { type: string }, variables: { type: string }, options: { type: object }, assertions: { type: array }, envId: { type: string }, collectionId: { type: string }, saveExampleName: { type: string }, site: { type: string } } }
       run: bin/cli.js
     - name: import
       description: Auto-import collection/env from JSON, URL (GitHub/Postman/OpenAPI), local file, folder (Bruno), .zip, cURL, .bru, or .env

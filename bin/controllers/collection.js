@@ -15,7 +15,7 @@ const { fetchPostmanSource, githubSync } = require('../services/github');
 const { parseOpenApi, parseHar, parseInsomnia, parseDotEnv, parseThunder, parseHoppscotch } = require('../services/codecs/importers');
 const { toMarkdownDocs, toOpenApi } = require('../services/codecs/exporters');
 const { discoverOpenApi } = require('../services/lerd');
-const { resolveLocalFile, detectImportFormat, fetchAutoUrl } = require('../services/codecs/autoDetect');
+const { resolveLocalFile, detectImportFormat, fetchAutoUrl, stripImportedLocalPaths } = require('../services/codecs/autoDetect');
 const { importDirectory, importZip } = require('../services/codecs/dirImporter');
 const { upsertEnvironment } = require('../models/env');
 
@@ -67,9 +67,9 @@ async function handleImport({ format = 'auto', content = '', zipBase64 = '', fil
   else if (fmt === 'insomnia') col = parseInsomnia(raw, { name, site });
   else if (fmt === 'thunder') col = parseThunder(raw, { name, site });
   else if (fmt === 'hoppscotch') col = parseHoppscotch(raw, { name, site });
-  else if (fmt === 'dotenv') return upsertEnvironment({ name: name || '.env Import', variables: parseDotEnv(raw) });
+  else if (fmt === 'dotenv') return upsertEnvironment({ name: name || '.env Import', imported: true, variables: parseDotEnv(raw) });
   else throw new Error(`Unsupported import format: ${fmt}`);
-  return upsertCollection(col);
+  return upsertCollection(stripImportedLocalPaths(col));
 }
 
 function handleExport({ collectionId, requestId, format = 'postman' }) {
@@ -88,7 +88,7 @@ function handleExport({ collectionId, requestId, format = 'postman' }) {
 }
 async function handleGithub(payload) {
   const { action, collectionId } = payload;
-  if (action === 'pull') return upsertCollection(await githubSync(payload));
+  if (action === 'pull') return upsertCollection(stripImportedLocalPaths(await githubSync(payload)));
   if (action === 'push') {
     const collection = loadStore().collections.find((c) => c.id === collectionId);
     if (!collection) throw new Error('Collection not found');

@@ -1,7 +1,7 @@
 'use strict';
 
 const { listCollections } = require('../models/collection');
-const { loadEnvironments, upsertEnvironment, resolveEnvVars } = require('../models/env');
+const { loadEnvironments, upsertEnvironment, resolveEnvVarsWithVault } = require('../models/env');
 const { findFolder } = require('../models/tree');
 const { executeRequest } = require('./transport/protocol');
 const { applyVariables } = require('../models/workspace');
@@ -66,7 +66,7 @@ async function runCollection({ collectionId, folderId = '', envId = '', site = '
   const root = folderId ? (findFolder(col, folderId) || {}).folder : col;
   if (!root) throw new Error('Folder not found');
   const queue = collectRequests(root);
-  const vars = resolveEnvVars({ envId: envId || undefined, site, domain });
+  const vars = await resolveEnvVarsWithVault({ envId: envId || undefined, site, domain });
   const jobs = [], iters = Math.min(Math.max(1, Number(iterations) || 1), 20);
   for (let i = 0; i < iters; i++) for (const r of queue) jobs.push(r);
   const results = [], conc = Math.min(Math.max(1, Number(concurrency) || 1), 10), t0 = performance.now();

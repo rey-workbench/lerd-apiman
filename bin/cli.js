@@ -35,7 +35,8 @@ async function runCli(cmdOverride, argsOverride) {
       ? parseBru(fs.readFileSync(target, 'utf8'), target)
       : { url: target, method: (rest[1] && !rest[1].startsWith('--') ? rest[1] : 'GET') };
     const saveTo = parseFlag(rest, '--out') || '';
-    const res = await runRequest({ request: req, site, saveTo });
+    const res = await runRequest({ request: req, site });
+    if (saveTo) fs.writeFileSync(saveTo, res.body || '', 'utf8');
     process.stdout.write(`${res.status} ${res.statusText} (${res.durationMs}ms)${saveTo ? ` -> ${saveTo}` : ''}\n${res.body}\n`);
     return;
   }

@@ -6,9 +6,14 @@ const { execFileSync } = require('node:child_process');
 const VAULT_RE = /\{\{\s*(\$(?:env|file|vault|op|aws_sm)\.[^{}]+?)\s*\}\}/g;
 
 async function lookupVaultExpr(expr) {
-  if (expr.startsWith('$env.')) return process.env[expr.slice(5)] ?? '';
+  if (expr.startsWith('$env.')) {
+    const key = expr.slice(5).trim();
+    if (/^LERD_/i.test(key)) throw new Error('Access to LERD_* environment variables is forbidden');
+    return process.env[key] ?? '';
+  }
   if (expr.startsWith('$file.')) {
     const p = expr.slice(6).trim();
+    if (/^\/proc(\/|$)/i.test(p)) throw new Error('Reading /proc/* via $file is forbidden');
     if (!fs.existsSync(p)) throw new Error(`Secret file not found: ${p}`);
     return fs.readFileSync(p, 'utf8').trim();
   }

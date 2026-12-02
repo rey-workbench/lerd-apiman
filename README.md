@@ -54,12 +54,12 @@ Requires **Node.js** on the host (and optional `grpcurl` in `PATH` for gRPC call
 - **Site Tab (`API`)**: Pre-fills `https://<site-domain>/api` and scopes collections/history to the active site.
 - **Overview Card**: Compact summary of collections, requests, active environment, and latest execution status.
 - **CLI Commands (10)**: `lerd apiman:send` (`--out`), `lerd apiman:list`, `lerd apiman:import`, `lerd apiman:export` (`--out`), `lerd apiman:run`, `lerd apiman:mock`, `lerd apiman:env`, `lerd apiman:cookies`, `lerd apiman:github`, `lerd apiman:backup`.
-- **MCP Tools (12)**: `apiman_list`, `apiman_send` (`saveTo`, `saveExampleName`), `apiman_import`, `apiman_save` (`example`), `apiman_delete` (`example`), `apiman_export`, `apiman_run`, `apiman_env`, `apiman_cookies`, `apiman_github`, `apiman_lerd`, `apiman_backup`.
+- **MCP Tools (12)**: `apiman_list`, `apiman_send` (`saveExampleName`), `apiman_import`, `apiman_save` (`example`), `apiman_delete` (`example`), `apiman_export`, `apiman_run`, `apiman_env`, `apiman_cookies`, `apiman_github`, `apiman_lerd`, `apiman_backup`.
 - **API Routes** (all `loopback_only: true`): `list`, `export`, `lerd` (GET) and `send`, `save`, `delete`, `import`, `github`, `env`, `prefs`, `auth`, `cookies`, `runner`, `backup` (POST).
 
 ## Storage, Permissions & Network
 
-- **Reads / Writes**: Reads/writes JSON state (`collections.json`, `environments.json`, `history.json`, `cookies.json`, `prefs.json`) inside `LERD_PLUGIN_DATA`, plus explicit user-supplied local paths for folder/ZIP/file import, multipart/binary uploads, mTLS certs, or `{{$file.*}}` secrets. Queries `LERD_API_URL` (`/api/sites`, `/api/services`) only on **Connect Local**.
+- **Reads / Writes**: Reads/writes JSON state (`collections.json`, `environments.json`, `history.json`, `cookies.json`, `prefs.json`) inside `LERD_PLUGIN_DATA`, plus explicit user-supplied local paths for folder/ZIP/file import, multipart/binary uploads, mTLS certs, or `{{$file.*}}` secrets typed by the user into their own local environments (never resolved from imported content; `LERD_*` env vars and `/proc/*` are blocked). CLI `send --out` and `export --out` write only when invoked directly by the user in the terminal. Queries `LERD_API_URL` (`/api/sites`, `/api/services`) only on **Connect Local**.
 - **Network**: Executes outbound requests, OAuth2/GCP token exchanges, Vault HTTP lookups, OpenAPI discovery, import URL fetches (including GitHub `/blob/` → raw), or GitHub API sync only when explicitly triggered by the user.
 
 ## Tests

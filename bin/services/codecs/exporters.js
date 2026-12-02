@@ -40,7 +40,7 @@ function exportWorkspaceBackup() {
 function importWorkspaceBackup(bundle) {
   const data = typeof bundle === 'string' ? JSON.parse(bundle) : bundle;
   if (Array.isArray(data.collections)) saveStore({ collections: data.collections });
-  if (Array.isArray(data.environments)) for (const env of data.environments) upsertEnvironment(env);
+  if (Array.isArray(data.environments)) for (const env of data.environments) upsertEnvironment({ ...env, imported: true });
   if (Array.isArray(data.cookies)) writeJson('cookies.json', { cookies: data.cookies });
   return { ok: true, collections: (data.collections || []).length, environments: (data.environments || []).length };
 }

@@ -43,7 +43,7 @@
         })
       ));
       const pre = el('pre', { class: 'lerd-pre apiman-code hljs apiman-snippet-pre' });
-      pre.innerHTML = window.UI.highlightSnippet ? window.UI.highlightSnippet(code, current) : code;
+      pre.innerHTML = window.UI.highlightSnippet ? window.UI.highlightSnippet(code, current) : window.UI.escapeHtml(code);
       wrap.appendChild(pre);
     };
 

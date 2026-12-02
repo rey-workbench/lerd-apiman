@@ -49,4 +49,14 @@ async function fetchAutoUrl(rawUrl) {
   return { text };
 }
 
-module.exports = { resolveLocalFile, detectImportFormat, rewriteImportUrl, fetchAutoUrl };
+function stripImportedLocalPaths(node) {
+  for (const r of node.requests || []) {
+    r.binaryPath = '';
+    if (r.options) { delete r.options.certPath; delete r.options.keyPath; }
+    for (const m of r.multipart || []) if (m.type === 'file' && !m.contentBase64) m.value = '';
+  }
+  for (const f of node.folders || []) stripImportedLocalPaths(f);
+  return node;
+}
+
+module.exports = { resolveLocalFile, detectImportFormat, rewriteImportUrl, fetchAutoUrl, stripImportedLocalPaths };
