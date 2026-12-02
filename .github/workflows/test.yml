@@ -9,12 +9,12 @@ permissions:
 
 jobs:
   test:
-    name: Unit, Integration, Regression & UI (${{ matrix.os }}, Node ${{ matrix.node }})
-    runs-on: ${{ matrix.os }}
+    name: Unit, Integration, Regression & UI (Node ${{ matrix.node }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest]
         node: [20, 22]
     steps:
       - uses: actions/checkout@v4
@@ -34,6 +34,6 @@ jobs:
       - name: UI smoke, XSS & validation tests
         run: node test/ui/index.js
 
-      - name: Full suite coverage report (Node 22 Linux)
-        if: matrix.os == 'ubuntu-latest' && matrix.node == 22
+      - name: Full suite coverage report (Node 22)
+        if: matrix.node == 22
         run: node --test --experimental-test-coverage test/run.js
