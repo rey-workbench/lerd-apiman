@@ -1,0 +1,84 @@
+/* URL Variable Highlighting & Adaptive VS Code Highlight.js Tokens */
+.apiman-url-wrap { position: relative; flex: 1 1 220px; min-width: 160px; height: var(--apiman-ctrl-h); overflow: hidden; }
+.apiman-url-hl,
+.apiman-url-wrap .apiman-url-input {
+  position: absolute; inset: 0; width: 100%; height: var(--apiman-ctrl-h) !important; line-height: var(--apiman-ctrl-h);
+  padding: 0 10px !important; margin: 0; white-space: pre; overflow: hidden; border: 0 !important; box-shadow: none !important;
+  font-family: var(--lerd-mono, ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace) !important;
+  font-size: 13px !important; font-weight: 400 !important; font-kerning: none; font-variant-ligatures: none;
+  letter-spacing: 0 !important; word-spacing: 0 !important;
+}
+.apiman-url-hl { pointer-events: none; color: var(--lerd-text); z-index: 1; }
+.apiman-url-wrap .apiman-url-input {
+  background: transparent !important;
+  color: transparent !important;
+  caret-color: var(--lerd-text);
+  z-index: 2;
+  overflow-x: auto;
+}
+.apiman-url-wrap .apiman-url-input::placeholder { color: var(--lerd-text-muted); opacity: 0.75; }
+.apiman-url-wrap .apiman-url-input::selection { background: color-mix(in oklab, var(--lerd-accent) 26%, transparent); }
+
+.apiman-var { border-radius: 3px; }
+.apiman-var.is-env { color: var(--lerd-ok); background: color-mix(in oklab, var(--lerd-ok) 15%, transparent); }
+.apiman-var.is-dyn { color: #a855f7; background: color-mix(in oklab, #a855f7 15%, transparent); }
+.apiman-var.is-miss { color: var(--lerd-bad); background: color-mix(in oklab, var(--lerd-bad) 15%, transparent); }
+.apiman-var.is-path { color: var(--lerd-warn); background: color-mix(in oklab, var(--lerd-warn) 16%, transparent); }
+.apiman-var.is-query { color: #3b82f6; background: color-mix(in oklab, #3b82f6 13%, transparent); }
+.apiman-var-sep { color: var(--lerd-text-muted); }
+
+.apiman-var-menu { max-height: 250px; width: max-content; max-width: min(420px, calc(100vw - 16px)); }
+.apiman-var-opt { justify-content: flex-start; gap: 8px; }
+.apiman-var-tag { font-size: 9.5px; font-weight: 700; padding: 2px 5px; border-radius: 4px; flex-shrink: 0; }
+.apiman-var-tag.is-env { color: var(--lerd-ok); background: color-mix(in oklab, var(--lerd-ok) 15%, transparent); }
+.apiman-var-tag.is-dyn { color: #a855f7; background: color-mix(in oklab, #a855f7 15%, transparent); }
+.apiman-var-tag.is-vault { color: var(--lerd-warn); background: color-mix(in oklab, var(--lerd-warn) 16%, transparent); }
+.apiman-var-key { font-size: 12px; font-weight: 600; flex-shrink: 0; }
+.apiman-var-hint { font-size: 11px; margin-left: auto; max-width: 160px; }
+
+/* Snippet container matches Lerd UI surface (light or dark) */
+.apiman-snippet-pre.hljs {
+  --hl-kw: #c586c0;
+  --hl-str: #ce9178;
+  --hl-num: #b5cea8;
+  --hl-fn: #dcdcaa;
+  --hl-var: #9cdcfe;
+  --hl-type: #4ec9b0;
+  --hl-built: #569cd6;
+  --hl-com: #6a9955;
+  background: var(--lerd-surface);
+  color: var(--lerd-text);
+  padding: 12px 14px;
+  border-radius: 8px;
+  border: 1px solid var(--lerd-line);
+  overflow-x: auto;
+}
+:root[data-apiman-theme="light"] .apiman-snippet-pre.hljs {
+  --hl-kw: #af00db;
+  --hl-str: #a31515;
+  --hl-num: #098658;
+  --hl-fn: #795e26;
+  --hl-var: #001080;
+  --hl-type: #267f99;
+  --hl-built: #0000ff;
+  --hl-com: #008000;
+}
+.apiman-snippet-pre .hljs-keyword,
+.apiman-snippet-pre .hljs-selector-tag,
+.apiman-snippet-pre .hljs-meta { color: var(--hl-kw); font-weight: 600; }
+.apiman-snippet-pre .hljs-string,
+.apiman-snippet-pre .hljs-regexp { color: var(--hl-str); }
+.apiman-snippet-pre .hljs-number,
+.apiman-snippet-pre .hljs-literal { color: var(--hl-num); }
+.apiman-snippet-pre .hljs-title,
+.apiman-snippet-pre .hljs-title\.function_,
+.apiman-snippet-pre .hljs-section { color: var(--hl-fn); }
+.apiman-snippet-pre .hljs-variable,
+.apiman-snippet-pre .hljs-attr,
+.apiman-snippet-pre .hljs-attribute,
+.apiman-snippet-pre .hljs-params { color: var(--hl-var); }
+.apiman-snippet-pre .hljs-type,
+.apiman-snippet-pre .hljs-title\.class_ { color: var(--hl-type); }
+.apiman-snippet-pre .hljs-built_in,
+.apiman-snippet-pre .hljs-symbol { color: var(--hl-built); }
+.apiman-snippet-pre .hljs-comment { color: var(--hl-com); font-style: italic; }

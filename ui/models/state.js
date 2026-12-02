@@ -37,7 +37,7 @@
       ...overrides
     });
 
-    const cloneReq = (r) => JSON.parse(JSON.stringify(blankReq(r)));
+    const cloneReq = (r) => (typeof structuredClone === 'function' ? structuredClone(blankReq(r)) : JSON.parse(JSON.stringify(blankReq(r))));
     const makeTab = (req, colId = '', folderId = '', res = null) => ({
       tabId: `tab_${tabCounter++}`,
       colId,

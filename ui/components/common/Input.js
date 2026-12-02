@@ -7,6 +7,7 @@ window.UI.Input = function Input({
   list = '',
   className = '',
   ariaLabel = '',
+  spot = '',
   onInput,
   onChange,
   onKeyDown
@@ -18,6 +19,7 @@ window.UI.Input = function Input({
     placeholder,
     value,
     list: list || undefined,
+    'data-spot': spot || undefined,
     'aria-label': ariaLabel || placeholder || undefined,
     onInput,
     onChange,
@@ -31,6 +33,7 @@ window.UI.Textarea = function Textarea({
   mono = true,
   wrap = true,
   className = '',
+  spot = '',
   onInput,
   onKeyDown
 }) {
@@ -39,6 +42,7 @@ window.UI.Textarea = function Textarea({
     class: cls,
     placeholder,
     spellcheck: 'false',
+    'data-spot': spot || undefined,
     onInput,
     onKeyDown
   }, value);

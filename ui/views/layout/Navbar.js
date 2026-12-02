@@ -8,6 +8,9 @@ window.UI.Navbar = function Navbar({
   onToggleSidebar,
   onToggleLayout,
   onOpenWindowSettings,
+  onConnectLocal,
+  onOpenRunner,
+  onOpenTools,
   onNew,
   onImport,
   onGithub,
@@ -70,11 +73,17 @@ window.UI.Navbar = function Navbar({
         })
       ),
       el('span', { class: 'apiman-vsep', 'aria-hidden': 'true' }),
+      el('div', { class: 'apiman-win-controls' },
+        Button({ icon: 'server', label: 'Local', variant: 'ghost', size: 'sm', title: 'Connect to Local Lerd Sites & Services', onClick: onConnectLocal }),
+        Button({ icon: 'play', label: 'Run', variant: 'ghost', size: 'sm', title: 'Collection Runner & Load Test', onClick: onOpenRunner }),
+        Button({ icon: 'archive', label: 'Jar', variant: 'ghost', size: 'sm', title: 'Cookie Jar & Workspace Backup', onClick: onOpenTools })
+      ),
+      el('span', { class: 'apiman-vsep', 'aria-hidden': 'true' }),
       el('div', { class: 'apiman-actions' },
         Button({ icon: 'plus', label: 'New', size: 'sm', onClick: onNew }),
         Button({ icon: 'import', label: 'Import', size: 'sm', onClick: onImport }),
         Button({ icon: 'github', label: 'GitHub', size: 'sm', onClick: onGithub }),
-        Button({ icon: 'download', label: 'Export', size: 'sm', onClick: onExport })
+        Button({ icon: 'upload', label: 'Export', size: 'sm', onClick: onExport })
       )
     )
   );

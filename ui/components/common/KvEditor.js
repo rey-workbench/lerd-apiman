@@ -9,8 +9,7 @@ window.UI.KvEditor = function KvEditor({
   allowSecret = false,
   onChange
 }) {
-  const { el, Button, Input } = window.UI;
-  const listId = suggestions.length ? `apiman-dl-${Math.random().toString(36).slice(2, 8)}` : '';
+  const { el, Button, Input, openDropdownMenu } = window.UI;
   const mkRow = (key = '', value = '', enabled = true, secret = false) => ({ key, value, enabled, secret, reveal: false });
   const rows = Array.isArray(rawRows)
     ? rawRows.map((r) => mkRow(String(r.key || ''), String(r.value || ''), r.enabled !== false, Boolean(r.secret)))
@@ -39,11 +38,24 @@ window.UI.KvEditor = function KvEditor({
 
   const render = () => {
     wrap.innerHTML = '';
-    if (listId) wrap.appendChild(el('datalist', { id: listId }, suggestions.map((s) => el('option', { value: s }))));
     rows.forEach((row, i) => {
+      const showSug = (inp) => {
+        if (!suggestions.length || !openDropdownMenu) return;
+        const q = (row.key || '').trim().toLowerCase();
+        const list = q ? suggestions.filter((s) => s.toLowerCase().includes(q)) : suggestions;
+        openDropdownMenu(inp, list, row.key, (picked) => { row.key = picked; inp.value = picked; emit(); });
+      };
+      const keyInp = Input({
+        placeholder: keyPlaceholder, value: row.key, mono: true,
+        onInput: (e) => { row.key = e.target.value; emit(); showSug(keyInp); }
+      });
+      if (suggestions.length) {
+        keyInp.addEventListener('focus', () => showSug(keyInp));
+        keyInp.addEventListener('click', () => showSug(keyInp));
+      }
       wrap.appendChild(el('div', { class: `apiman-kv-row${row.enabled ? '' : ' is-disabled'}${allowSecret ? ' has-secret' : ''}` },
         el('input', { type: 'checkbox', checked: row.enabled, title: row.enabled ? 'Disable row' : 'Enable row', onChange: (e) => { row.enabled = e.target.checked; emit(); render(); } }),
-        Input({ placeholder: keyPlaceholder, value: row.key, mono: true, list: listId, onInput: (e) => { row.key = e.target.value; emit(); } }),
+        keyInp,
         Input({ type: allowSecret && row.secret && !row.reveal ? 'password' : 'text', placeholder: valuePlaceholder, value: row.value, mono: true, onInput: (e) => { row.value = e.target.value; emit(); } }),
         allowSecret ? Button({ icon: row.secret ? 'lock' : 'eye', variant: 'ghost', size: 'xs', active: row.secret, title: row.secret ? 'Secret (click to make plain)' : 'Mark as secret', onClick: () => { row.secret = !row.secret; row.reveal = !row.secret; emit(); render(); } }) : null,
         Button({ icon: 'close', variant: 'ghost', size: 'xs', title: 'Remove row', onClick: () => { rows.splice(i, 1); if (!rows.length) rows.push(mkRow()); emit(); render(); } })

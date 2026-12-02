@@ -1,4 +1,13 @@
-* { box-sizing: border-box; }
+:root {
+  --apiman-ctrl-h: 34px;
+  --apiman-ctrl-sm: 30px;
+  --apiman-radius-ctrl: 7px;
+}
+
+* { box-sizing: border-box; scrollbar-width: thin; scrollbar-color: var(--lerd-line) transparent; }
+*::-webkit-scrollbar { width: 6px; height: 6px; }
+*::-webkit-scrollbar-thumb { background: color-mix(in oklab, var(--lerd-text-muted) 28%, transparent); border-radius: 99px; }
+*::-webkit-scrollbar-thumb:hover { background: color-mix(in oklab, var(--lerd-text-muted) 48%, transparent); }
 
 body {
   margin: 0;
@@ -6,10 +15,35 @@ body {
 }
 
 select,
+input:not([type="checkbox"]):not([type="range"]):not([type="file"]) {
+  height: var(--apiman-ctrl-h);
+  border-radius: var(--apiman-radius-ctrl);
+  border: 1px solid var(--lerd-line);
+  background-color: var(--lerd-surface);
+  color: var(--lerd-text);
+  font-size: 13px;
+  padding: 0 11px;
+  transition: border-color 0.14s, box-shadow 0.14s;
+}
+select:focus,
+input:not([type="checkbox"]):not([type="range"]):not([type="file"]):focus {
+  border-color: var(--lerd-accent);
+  box-shadow: 0 0 0 2px color-mix(in oklab, var(--lerd-accent) 16%, transparent);
+  outline: none;
+}
+select,
 select option,
 select optgroup {
   background-color: var(--lerd-card);
   color: var(--lerd-text);
+}
+input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--lerd-accent);
+  cursor: pointer;
+  flex-shrink: 0;
+  margin: 0;
 }
 
 .apiman-compact-card {
@@ -34,6 +68,8 @@ select optgroup {
 }
 
 .apiman-window.density-compact {
+  --apiman-ctrl-h: 30px;
+  --apiman-ctrl-sm: 26px;
   --apiman-pad: 8px;
   --apiman-gap: 6px;
   gap: 6px;

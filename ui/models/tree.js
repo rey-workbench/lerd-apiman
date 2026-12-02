@@ -42,7 +42,7 @@
     if ((node.name || '').toLowerCase().includes(q)) {
       return { match: true, folders: node.folders || [], requests: node.requests || [] };
     }
-    const requests = (node.requests || []).filter((r) => `${r.name} ${r.url} ${r.method} ${r.protocol}`.toLowerCase().includes(q));
+    const requests = (node.requests || []).filter((r) => `${r.name} ${r.url} ${r.method} ${r.protocol} ${JSON.stringify(r.headers || {})} ${r.body || ''} ${r.query || ''}`.toLowerCase().includes(q));
     const folders = [];
     for (const f of node.folders || []) {
       const sub = filterNode(f, q);

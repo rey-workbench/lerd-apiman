@@ -1,9 +1,7 @@
 (() => {
   window.UI = window.UI || {};
 
-  const interpolate = (str, vars = {}) => (typeof str === 'string' && str.includes('{{'))
-    ? str.replace(/\{\{\s*([^{}]+?)\s*\}\}/g, (m, k) => (Object.prototype.hasOwnProperty.call(vars, k) ? String(vars[k]) : m))
-    : (str || '');
+  const { interpolate } = window.UI;
 
   function resolveUrl(req, vars) {
     let url = interpolate(req.url || 'https://example.test', vars);
@@ -24,7 +22,7 @@
     const auth = req.auth || { type: 'none' };
     const hasAuth = Object.keys(headers).some((k) => k.toLowerCase() === 'authorization');
     const hasCt = Object.keys(headers).some((k) => k.toLowerCase() === 'content-type');
-    if (auth.type === 'bearer' && auth.token && !hasAuth) headers.Authorization = `Bearer ${interpolate(auth.token, vars)}`;
+    if ((auth.type === 'bearer' || auth.type === 'oauth2') && auth.token && !hasAuth) headers.Authorization = `${auth.prefix || 'Bearer'} ${interpolate(auth.token, vars)}`;
     else if (auth.type === 'basic' && (auth.username || auth.password) && !hasAuth) headers.Authorization = `Basic ${btoa(`${interpolate(auth.username, vars)}:${interpolate(auth.password, vars)}`)}`;
     else if (auth.type === 'apikey' && auth.in !== 'query' && auth.key) headers[interpolate(auth.key, vars)] = interpolate(auth.value, vars);
 
@@ -67,6 +65,9 @@
     if (lang === 'fetch') {
       const init = { method, ...(Object.keys(headers).length ? { headers } : {}), ...(body ? { body } : {}) };
       return `const response = await fetch(${JSON.stringify(url)}, ${JSON.stringify(init, null, 2)});\nconst data = await response.json();`;
+    }
+    if (window.UI.SnippetTargets && window.UI.SnippetTargets[lang]) {
+      return window.UI.SnippetTargets[lang]({ url, method, headers, body });
     }
 
     let chain = 'Http';

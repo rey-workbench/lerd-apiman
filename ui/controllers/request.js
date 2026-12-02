@@ -29,7 +29,6 @@
       state.activeTabId = nt.tabId;
       render();
     }
-
     function closeTab(tabId) {
       if (state.tabs.length <= 1) return;
       const idx = state.tabs.findIndex((x) => x.tabId === tabId);
@@ -38,15 +37,23 @@
       if (state.activeTabId === tabId) state.activeTabId = state.tabs[Math.max(0, idx - 1)].tabId;
       render();
     }
+    const guideIssue = (issue) => {
+      if (!issue) return;
+      const tab = getActiveTab();
+      if (issue.tab && tab && tab.reqTab !== issue.tab) { tab.reqTab = issue.tab; render(); }
+      requestAnimationFrame(() => window.UI.Spotlight.show(issue));
+    };
 
     async function sendActive() {
       const tab = getActiveTab();
       if (!tab || tab.busy) return;
+      const issue = window.UI.validateRequest(tab.req);
+      if (issue) return guideIssue(issue);
       tab.busy = true;
       state.notice = null;
       render();
       try {
-        const res = await api('send', 'POST', { request: tab.req, envId: state.activeEnvId, site: ctx.site, domain: ctx.domain });
+        const res = await api('send', 'POST', { request: tab.req, collectionId: tab.colId, envId: state.activeEnvId, site: ctx.site, domain: ctx.domain });
         tab.res = res;
         if (res.historyEntry) state.history = [res.historyEntry, ...state.history].slice(0, 50);
       } catch (err) {
@@ -54,13 +61,13 @@
       } finally {
         tab.busy = false;
         render();
+        if (tab.res && tab.res.error) guideIssue(window.UI.diagnoseError(tab.res.error));
       }
     }
-
-    async function saveActive({ collectionId, collectionName, folderId, requestName } = {}) {
+    async function saveActive({ collectionId, collectionName, folderId, requestName, request } = {}) {
       const tab = getActiveTab();
       if (!tab) return;
-      const reqPayload = cloneReq(tab.req);
+      const reqPayload = cloneReq(request || tab.req);
       if (requestName) reqPayload.name = requestName;
       try {
         const saved = await api('save', 'POST', {
@@ -88,7 +95,6 @@
       render();
       sendActive();
     }
-
     return { openRequestInTab, openBlankTab, closeTab, sendActive, saveActive, loadSample };
   };
 })();

@@ -12,7 +12,7 @@
 .apiman-window.max-response .apiman-request-pane,
 .apiman-window.max-response .apiman-splitter-pane { display: none; }
 
-.apiman-pane { display: flex; flex-direction: column; min-width: 0; min-height: 0; position: relative; }
+.apiman-pane { display: flex; flex-direction: column; min-width: 0; min-height: 0; position: relative; border-radius: 10px !important; box-shadow: 0 1px 2px color-mix(in oklab, #000 8%, transparent); }
 .apiman-pane-head {
   display: flex;
   align-items: center;
@@ -25,7 +25,7 @@
 .apiman-pane-section { padding: 10px var(--apiman-pad) 6px; }
 .apiman-subbar { padding: 0 var(--apiman-pad); border-bottom: 1px solid var(--lerd-line); }
 .apiman-tabs-compact { margin-bottom: 0; border-bottom: 0; gap: 18px; }
-.apiman-tabs-compact button { padding: 9px 0; font-size: 12.5px; display: inline-flex; align-items: center; gap: 5px; }
+.apiman-tabs-compact button { padding: 10px 0; font-size: 13px; display: inline-flex; align-items: center; gap: 5px; }
 .apiman-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--lerd-accent); display: inline-block; }
 .apiman-pane-body { padding: var(--apiman-pad); flex: 1 1 auto; min-height: 0; }
 
@@ -43,35 +43,47 @@
   border: 1px solid var(--lerd-line);
   border-radius: 8px;
 }
-.apiman-url-bar:focus-within { border-color: var(--lerd-accent); }
+.apiman-url-bar:focus-within { border-color: var(--lerd-accent); box-shadow: 0 0 0 3px color-mix(in oklab, var(--lerd-accent) 16%, transparent); }
 .apiman-proto-select,
 .apiman-method-select {
-  height: 30px !important;
+  height: var(--apiman-ctrl-h) !important;
+  flex-shrink: 0;
   border: 1px solid var(--lerd-line) !important;
   background-color: var(--lerd-card) !important;
   color: var(--lerd-text) !important;
   font-weight: 600;
 }
-.apiman-method-wrap { display: inline-flex; align-items: center; gap: 6px; padding-left: 4px; }
-.apiman-method-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; background: var(--lerd-accent); }
-.apiman-method-dot.is-get,
-.apiman-method-dot.is-head,
-.apiman-method-dot.is-options { background: var(--lerd-ok); }
-.apiman-method-dot.is-post { background: var(--lerd-accent); }
-.apiman-method-dot.is-put,
-.apiman-method-dot.is-patch { background: var(--lerd-warn); }
-.apiman-method-dot.is-delete { background: var(--lerd-bad); }
+.apiman-proto-select { width: 108px; }
+.apiman-method-select { width: 96px; }
+.apiman-method-static {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--apiman-radius-ctrl);
+  font-size: 12.5px;
+  cursor: default;
+  user-select: none;
+}
+.apiman-method-select.is-get,
+.apiman-method-select.is-head,
+.apiman-method-select.is-options { color: var(--lerd-ok) !important; background-color: color-mix(in oklab, var(--lerd-ok) 13%, var(--lerd-card)) !important; border-color: color-mix(in oklab, var(--lerd-ok) 36%, var(--lerd-line)) !important; }
+.apiman-method-select.is-post { color: var(--lerd-accent) !important; background-color: color-mix(in oklab, var(--lerd-accent) 13%, var(--lerd-card)) !important; border-color: color-mix(in oklab, var(--lerd-accent) 36%, var(--lerd-line)) !important; }
+.apiman-method-select.is-put,
+.apiman-method-select.is-patch { color: var(--lerd-warn) !important; background-color: color-mix(in oklab, var(--lerd-warn) 14%, var(--lerd-card)) !important; border-color: color-mix(in oklab, var(--lerd-warn) 38%, var(--lerd-line)) !important; }
+.apiman-method-select.is-delete { color: var(--lerd-bad) !important; background-color: color-mix(in oklab, var(--lerd-bad) 13%, var(--lerd-card)) !important; border-color: color-mix(in oklab, var(--lerd-bad) 36%, var(--lerd-line)) !important; }
 .apiman-url-input {
   flex: 1 1 220px;
   height: 30px !important;
   font-size: 13px !important;
   border: 0 !important;
   background: transparent !important;
+  box-shadow: none !important;
   padding: 0 8px !important;
   min-width: 160px;
 }
 
 .apiman-code { width: 100%; min-height: 180px; resize: vertical; font-size: var(--apiman-font-size); line-height: 1.55; padding: 10px 12px; }
+.apiman-pem-area { min-height: 82px !important; height: 82px; font-size: 12px !important; }
 .apiman-editor-tall { min-height: 220px; flex: 1 1 auto; }
 .apiman-nowrap { white-space: pre; overflow-x: auto; }
 .apiman-kv-wrap { display: flex; flex-direction: column; gap: 6px; }
@@ -79,6 +91,9 @@
 .apiman-kv-row.has-secret { grid-template-columns: auto 1fr 1fr auto auto; }
 .apiman-kv-row.is-disabled input:not([type="checkbox"]) { opacity: 0.55; }
 .apiman-kv-foot { display: flex; padding-top: 2px; }
-.apiman-field { display: flex; flex-direction: column; gap: 4px; }
+.apiman-field { display: flex; flex-direction: column; gap: 5px; }
+.apiman-field input:not([type="checkbox"]):not([type="range"]):not([type="file"]),
+.apiman-field .apiman-select,
+.apiman-field textarea { width: 100%; }
 .apiman-field .lerd-label { margin-bottom: 0; }
-.apiman-check-row { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--lerd-text); }
+.apiman-check-row { display: flex; align-items: center; gap: 9px; font-size: 13px; color: var(--lerd-text); }

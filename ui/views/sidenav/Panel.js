@@ -33,7 +33,7 @@ window.UI.Sidenav = function Sidenav(props) {
   );
 
   const body = el('div', { class: 'apiman-sidenav-body apiman-scroll-area' });
-  if (sideTab === 'history') renderSidenavHistory({ body, history, q, onSelectHistory: props.onSelectHistory });
+  if (sideTab === 'history') renderSidenavHistory({ body, history, activeHistoryId: props.activeHistoryId, q, onSelectHistory: props.onSelectHistory, onSaveHistory: props.onSaveHistory });
   else renderSidenavTree({ ...props, body, q });
 
   return el('aside', { class: 'apiman-sidenav' }, header, searchBar, body);

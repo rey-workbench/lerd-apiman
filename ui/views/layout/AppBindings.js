@@ -25,6 +25,12 @@ window.UI.buildAppBindings = function buildAppBindings({ root, ctx, model, colCt
           },
           onReset: () => { state.maximizedPane = ''; persistPrefs({ ...DEFAULT_PREFS }); render(); }
         }),
+        onConnectLocal: () => UI.LocalConnectModal({
+          onUseUrl: (url) => { activeTab.req.url = url; activeTab.dirty = true; render(); },
+          onDiscover: (origin, sName) => colCtrl.importCollection({ format: 'openapi_url', content: origin, name: `${sName} API` })
+        }),
+        onOpenRunner: () => UI.RunnerModal({ collections: state.collections, activeColId: activeTab.colId, envId: state.activeEnvId, site: ctx.site, domain: ctx.domain }),
+        onOpenTools: () => UI.ToolsModal({ onRefresh: () => colCtrl.refresh() }),
         onNew: () => reqCtrl.openBlankTab(activeTab.colId, activeTab.folderId),
         onImport: () => UI.ImportModal({ onSubmit: colCtrl.importCollection }),
         onGithub: () => UI.GithubModal({ collections: state.collections, activeColId: activeTab.colId, onSubmit: colCtrl.syncGithub }),
@@ -34,7 +40,7 @@ window.UI.buildAppBindings = function buildAppBindings({ root, ctx, model, colCt
     sidenavProps(activeTab) {
       return {
         collections: state.collections, history: state.history, sideTab: state.sideTab, filter: state.filter,
-        collapsedNodes: state.collapsedNodes, activeColId: activeTab.colId, activeReqId: activeTab.req.id,
+        collapsedNodes: state.collapsedNodes, activeColId: activeTab.colId, activeReqId: activeTab.req.id, activeHistoryId: state.activeHistoryId || '',
         onSideTabChange: (t) => { state.sideTab = t; render(); },
         onFilterChange: (f) => { state.filter = f; render(); const inp = root.querySelector('.apiman-search-input'); if (inp) { inp.focus(); try { inp.setSelectionRange(f.length, f.length); } catch {} } },
         onToggleCollapse: (id) => { state.collapsedNodes.has(id) ? state.collapsedNodes.delete(id) : state.collapsedNodes.add(id); render(); },
@@ -45,10 +51,14 @@ window.UI.buildAppBindings = function buildAppBindings({ root, ctx, model, colCt
         onRenameFolder: (colId, fld) => UI.CollectionModal({ title: 'Rename Folder', fieldLabel: 'Folder Name', initialName: fld.name, isRename: true, onSubmit: (n) => colCtrl.renameFolder(colId, fld.id, n) }),
         onDeleteFolder: colCtrl.deleteFolder,
         onNewRequestInFolder: (colId, folderId) => { state.collapsedNodes.delete(folderId || colId); reqCtrl.openBlankTab(colId, folderId); },
-        onSelectRequest: (colId, folderId, picked) => reqCtrl.openRequestInTab(colId, folderId, picked),
+        onSelectRequest: (colId, folderId, picked) => { state.activeHistoryId = ''; reqCtrl.openRequestInTab(colId, folderId, picked); },
         onDuplicateRequest: colCtrl.duplicateRequest,
         onDeleteRequest: colCtrl.deleteRequest,
-        onSelectHistory: (h) => reqCtrl.openRequestInTab(activeTab.colId, activeTab.folderId, h.request || { protocol: h.protocol, method: h.method, url: h.url, name: h.url }),
+        onSelectHistory: (h, hid) => { state.activeHistoryId = hid || h.id || `${h.timestamp}:${h.url}`; reqCtrl.openRequestInTab(activeTab.colId, activeTab.folderId, h.request || { protocol: h.protocol, method: h.method, url: h.url, name: h.url }); },
+        onSaveHistory: (h) => {
+          const r = h.request || { protocol: h.protocol, method: h.method, url: h.url, name: h.url };
+          UI.SaveAsModal({ collections: state.collections, activeColId: activeTab.colId, activeFolderId: activeTab.folderId, requestName: r.name || r.url, onSubmit: (opts) => reqCtrl.saveActive({ ...opts, request: r }) });
+        },
         onClearHistory: colCtrl.clearHistory
       };
     },
@@ -64,7 +74,21 @@ window.UI.buildAppBindings = function buildAppBindings({ root, ctx, model, colCt
         onToggleMaximizeRequest: () => { state.maximizedPane = state.maximizedPane === 'request' ? '' : 'request'; render(); },
         onToggleMaximizeResponse: () => { state.maximizedPane = state.maximizedPane === 'response' ? '' : 'response'; render(); },
         onToggleWrap: () => { persistPrefs({ wordWrap: !state.prefs.wordWrap }); render(); },
-        onSampleRequest: reqCtrl.loadSample
+        onSampleRequest: reqCtrl.loadSample,
+        onSaveExample: async () => {
+          if (!activeTab.res || activeTab.res.error) return;
+          if (!activeTab.colId || !activeTab.req.id) await reqCtrl.saveActive();
+          const saved = await UI.api('save', 'POST', { mode: 'example', collectionId: activeTab.colId, requestId: activeTab.req.id, example: { name: `${activeTab.res.status} ${activeTab.res.statusText || 'Example'}`.trim(), status: activeTab.res.status, statusText: activeTab.res.statusText, contentType: activeTab.res.contentType, headers: activeTab.res.headers, body: activeTab.res.body, durationMs: activeTab.res.durationMs } });
+          activeTab.req.examples = (saved.request && saved.request.examples) || activeTab.req.examples;
+          state.notice = { tone: 'ok', message: 'Saved response example' };
+          await colCtrl.refresh();
+        },
+        onDeleteExample: async (exampleId) => {
+          const res = await UI.api('delete', 'POST', { target: 'example', collectionId: activeTab.colId, requestId: activeTab.req.id, exampleId });
+          activeTab.req.examples = (res.request && res.request.examples) || [];
+          await colCtrl.refresh();
+        },
+        onLoadExample: (ex) => { activeTab.res = { ok: ex.status >= 200 && ex.status < 300, status: ex.status, statusText: ex.statusText, durationMs: ex.durationMs || 0, size: (ex.body || '').length, headers: ex.headers || {}, cookies: [], contentType: ex.contentType || 'application/json', isJson: (ex.contentType || '').includes('json'), body: ex.body || '' }; render(); }
       };
     }
   };

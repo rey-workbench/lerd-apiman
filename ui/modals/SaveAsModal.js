@@ -10,7 +10,7 @@ window.UI.SaveAsModal = function SaveAsModal({ collections, activeColId, activeF
     wrap.innerHTML = '';
     wrap.appendChild(el('div', { class: 'apiman-field' },
       el('label', { class: 'lerd-label' }, 'Request Name'),
-      Input({ value: reqName, placeholder: 'Request name', onInput: (e) => { reqName = e.target.value; } })
+      Input({ value: reqName, spot: 'saveas-req', placeholder: 'Request name', onInput: (e) => { reqName = e.target.value; } })
     ));
     const opts = [
       ...collections.map((c) => ({ value: c.id, label: c.name })),
@@ -23,7 +23,7 @@ window.UI.SaveAsModal = function SaveAsModal({ collections, activeColId, activeF
     if (collectionId === '__new__') {
       wrap.appendChild(el('div', { class: 'apiman-field' },
         el('label', { class: 'lerd-label' }, 'New Collection Name'),
-        Input({ value: newColName, placeholder: 'e.g. Billing API', onInput: (e) => { newColName = e.target.value; } })
+        Input({ value: newColName, spot: 'saveas-col', placeholder: 'e.g. Billing API', onInput: (e) => { newColName = e.target.value; } })
       ));
     } else {
       const col = collections.find((c) => c.id === collectionId);
@@ -48,11 +48,13 @@ window.UI.SaveAsModal = function SaveAsModal({ collections, activeColId, activeF
       icon: 'save',
       primary: true,
       onClick: async (dlg) => {
+        if (!reqName.trim()) return window.UI.Spotlight.show({ target: wrap.querySelector('[data-spot="saveas-req"]'), title: 'Request name is empty', message: 'Give this request a name before saving.' });
+        if (collectionId === '__new__' && !newColName.trim()) return window.UI.Spotlight.show({ target: wrap.querySelector('[data-spot="saveas-col"]'), title: 'Collection name is empty', message: 'Enter a name for the new collection.' });
         await onSubmit({
-          requestName: reqName.trim() || 'Untitled Request',
+          requestName: reqName.trim(),
           collectionId: collectionId === '__new__' ? '' : collectionId,
           folderId: collectionId === '__new__' ? '' : folderId,
-          collectionName: collectionId === '__new__' ? (newColName.trim() || 'New Collection') : undefined
+          collectionName: collectionId === '__new__' ? newColName.trim() : undefined
         });
         dlg.close();
       }

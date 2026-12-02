@@ -1,18 +1,12 @@
 (() => {
-  function formatBytes(bytes) {
-    const n = Number(bytes || 0);
-    if (n < 1024) return `${n} B`;
-    if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`;
-    return `${(n / (1024 * 1024)).toFixed(2)} MB`;
-  }
-
   window.UI.ResponseViewer = function ResponseViewer({
-    res, req, vars = {}, busy = false, wordWrap = true, maximized = false, onToggleWrap, onToggleMaximize, onSampleRequest
+    res, req, vars = {}, busy = false, wordWrap = true, maximized = false, onToggleWrap, onToggleMaximize, onSampleRequest, onSaveExample, onDeleteExample, onLoadExample
   }) {
-    const { el, Pill, Alert, Button, CodeSnippets, copyText, downloadFile, renderResponseTabBody } = window.UI;
+    const { el, Pill, Alert, Button, CodeSnippets, copyText, downloadFile, formatBytes, renderResponseTabBody, ResponseExtras } = window.UI;
     let activeTab = 'body';
     let bodyMode = 'pretty';
     let search = '';
+    let jpQuery = '';
     let copied = false;
     const card = el('div', { class: 'lerd-card flush apiman-pane apiman-response-pane' });
 
@@ -29,7 +23,7 @@
         el('div', { class: 'apiman-row apiman-nowrap' },
           el('span', { class: 'lerd-label apiman-no-margin' }, 'Response'),
           hasBody ? Pill({ text: `${res.status} ${res.statusText || ''}`.trim(), tone, mono: true }) : null,
-          hasBody ? el('span', { class: 'lerd-muted lerd-mono apiman-meta-stat' }, `${res.durationMs} ms · ${formatBytes(res.size)}`) : null
+          hasBody ? el('span', { class: 'lerd-muted lerd-mono apiman-meta-stat' }, `${res.durationMs} ms · ${formatBytes(res.size)}${res.timings && res.timings.ttfbMs ? ` (TTFB ${res.timings.ttfbMs}ms)` : ''}`) : null
         ),
         el('div', { class: 'apiman-row apiman-nowrap' },
           hasBody ? Button({ icon: 'wrap', variant: 'ghost', size: 'xs', active: wordWrap, title: 'Toggle word wrap', onClick: onToggleWrap }) : null,
@@ -40,6 +34,7 @@
             size: 'xs',
             onClick: async () => { if (await copyText(res.body || '')) { copied = true; render(); setTimeout(() => { copied = false; render(); }, 1400); } }
           }) : null,
+          hasBody && onSaveExample ? Button({ icon: 'save', label: 'Save Example', variant: 'ghost', size: 'xs', title: 'Save response as example (also used by mock server)', onClick: onSaveExample }) : null,
           hasBody ? Button({ icon: 'download', variant: 'ghost', size: 'xs', title: 'Download response body', onClick: () => downloadFile(`response.${res.isJson ? 'json' : 'txt'}`, res.body || '', res.isJson ? 'application/json' : 'text/plain') }) : null,
           hasBody && window.lerd && typeof window.lerd.view === 'function' ? Button({ icon: 'external', variant: 'ghost', size: 'xs', title: 'Open in Lerd viewer', onClick: () => lerd.view({ path: res.isJson ? 'response.json' : 'response.txt', content: res.body || '', label: `${res.status} Response` }) }) : null,
           onToggleMaximize ? Button({ icon: maximized ? 'restore' : 'maximize', variant: 'ghost', size: 'xs', active: maximized, title: maximized ? 'Restore split view (Esc)' : 'Maximize response pane', onClick: onToggleMaximize }) : null
@@ -55,16 +50,21 @@
         return;
       }
 
+      const examples = (req && Array.isArray(req.examples)) ? req.examples : [];
       card.appendChild(el('div', { class: 'apiman-subbar' },
         el('div', { class: 'lerd-tabs apiman-tabs-compact' },
-          ['body', 'headers', 'cookies', 'code'].map((t) => el('button', {
+          ['body', 'headers', 'cookies', 'examples', 'security', 'diff', 'code'].map((t) => el('button', {
             type: 'button',
             'aria-selected': activeTab === t ? 'true' : 'false',
             onClick: () => { activeTab = t; render(); }
-          }, t === 'body' ? 'Body' : t === 'headers' ? `Headers (${headerEntries.length})` : t === 'cookies' ? `Cookies (${cookies.length})` : 'Code'))
+          }, t === 'body' ? 'Body' : t === 'headers' ? `Headers (${headerEntries.length})` : t === 'cookies' ? `Cookies (${cookies.length})` : t === 'examples' ? `Examples (${examples.length})` : t === 'security' ? 'Security' : t === 'diff' ? 'Diff' : 'Code'))
         )
       ));
 
+      if (activeTab === 'examples') {
+        card.appendChild(el('div', { class: 'apiman-pane-body apiman-scroll-area' }, ResponseExtras.renderSavedExamples({ examples, onLoad: onLoadExample, onDelete: onDeleteExample })));
+        return;
+      }
       if (activeTab === 'code') {
         card.appendChild(el('div', { class: 'apiman-pane-body apiman-scroll-area' }, CodeSnippets({ req, vars })));
         return;
@@ -79,8 +79,9 @@
       }
 
       renderResponseTabBody({
-        card, res, activeTab, bodyMode, search, wordWrap,
+        card, res, activeTab, bodyMode, search, jpQuery, wordWrap,
         onBodyMode: (m) => { bodyMode = m; render(); },
+        onJpQuery: (q) => { jpQuery = q; render(); },
         onSearch: (val, pos) => {
           search = val;
           render();

@@ -5,10 +5,11 @@
   align-items: center;
   gap: 12px;
   flex-wrap: wrap;
-  padding: 10px 14px;
+  padding: 9px 12px;
   background: var(--lerd-card);
   border: 1px solid var(--lerd-line);
-  border-radius: 8px;
+  border-radius: 10px;
+  box-shadow: 0 1px 2px color-mix(in oklab, #000 8%, transparent);
 }
 .apiman-nav-left,
 .apiman-nav-right,
@@ -20,6 +21,7 @@
   gap: 6px;
   flex-wrap: wrap;
 }
+.apiman-env-picker select { height: var(--apiman-ctrl-sm); min-width: 148px; padding: 0 24px 0 9px; font-size: 12px; }
 .apiman-brand { display: inline-flex; align-items: center; gap: 6px; color: var(--lerd-text); font-size: 13px; }
 .apiman-brand .apiman-icon { color: var(--lerd-accent); }
 .apiman-vsep { width: 1px; height: 18px; background: var(--lerd-line); margin: 0 2px; }
@@ -29,11 +31,11 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  min-height: 36px;
-  padding: 4px 6px;
+  min-height: 42px;
+  padding: 5px 7px;
   background: var(--lerd-card);
   border: 1px solid var(--lerd-line);
-  border-radius: 8px;
+  border-radius: 10px;
   overflow: hidden;
 }
 .apiman-tabs-list { display: flex; align-items: center; gap: 4px; flex: 1 1 auto; min-width: 0; overflow-x: auto; }
@@ -42,21 +44,23 @@
   align-items: center;
   gap: 6px;
   max-width: 220px;
-  height: 28px;
-  padding: 0 9px;
-  border-radius: 5px;
+  height: 30px;
+  padding: 0 11px;
+  border-radius: 6px;
   cursor: pointer;
-  font-size: 12px;
+  font-size: 12.5px;
   color: var(--lerd-text-muted);
   border: 1px solid transparent;
+  transition: background-color 0.14s, color 0.14s, border-color 0.14s;
   flex-shrink: 0;
 }
 .apiman-tab:hover { background: var(--lerd-surface-hover); color: var(--lerd-text); }
 .apiman-tab.is-active {
-  background: var(--lerd-surface-hover);
+  background: var(--lerd-surface);
   color: var(--lerd-text);
   border-color: var(--lerd-line);
-  font-weight: 500;
+  box-shadow: 0 1px 2px color-mix(in oklab, #000 8%, transparent);
+  font-weight: 600;
 }
 .apiman-tab-title { max-width: 120px; }
 .apiman-dirty-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--lerd-accent); flex-shrink: 0; }

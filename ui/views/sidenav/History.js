@@ -9,8 +9,8 @@
     return hr < 24 ? `${hr}h` : `${Math.floor(hr / 24)}d`;
   }
 
-  window.UI.renderSidenavHistory = function renderSidenavHistory({ body, history, q, onSelectHistory }) {
-    const { el, Pill, methodTone } = window.UI;
+  window.UI.renderSidenavHistory = function renderSidenavHistory({ body, history, activeHistoryId = '', q, onSelectHistory, onSaveHistory }) {
+    const { el, Pill, Button, methodTone } = window.UI;
     const filtered = q
       ? history.filter((h) => `${h.method} ${h.url} ${h.status}`.toLowerCase().includes(q))
       : history;
@@ -24,14 +24,17 @@
     }
 
     for (const h of filtered) {
+      const hid = h.id || `${h.timestamp}:${h.url}`;
+      const isAct = activeHistoryId && activeHistoryId === hid;
       const stTone = h.status >= 200 && h.status < 300 ? 'ok' : h.status >= 400 ? 'bad' : 'warn';
       const badge = h.protocol === 'http' ? h.method : h.protocol.toUpperCase();
-      body.appendChild(el('div', { class: 'apiman-hist-item', title: h.url, onClick: () => onSelectHistory(h) },
+      body.appendChild(el('div', { class: `apiman-hist-item${isAct ? ' is-active' : ''}`, title: h.url, onClick: () => onSelectHistory(h, hid) },
         el('div', { class: 'apiman-row apiman-nowrap' },
           Pill({ text: badge, tone: methodTone(badge), mono: true }),
           Pill({ text: h.status ? String(h.status) : 'ERR', tone: stTone, mono: true }),
           el('span', { class: 'lerd-muted lerd-mono apiman-grow' }, `${h.durationMs}ms`),
-          el('span', { class: 'lerd-muted lerd-mono' }, timeAgo(h.timestamp))
+          el('span', { class: 'lerd-muted lerd-mono' }, timeAgo(h.timestamp)),
+          onSaveHistory ? Button({ icon: 'save', size: 'xs', variant: 'ghost', title: 'Save to Collection', onClick: (e) => { e.stopPropagation(); onSaveHistory(h); } }) : null
         ),
         el('div', { class: 'lerd-mono apiman-truncate apiman-hist-url' }, h.url)
       ));

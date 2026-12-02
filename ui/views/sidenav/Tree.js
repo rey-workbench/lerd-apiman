@@ -36,7 +36,7 @@ window.UI.renderSidenavTree = function renderSidenavTree({
       Pill({ text: String(total) }),
       el('div', { class: 'apiman-row-actions', onClick: (e) => e.stopPropagation() },
         Button({ icon: 'plus', variant: 'ghost', size: 'xs', title: 'New request in folder', onClick: () => onNewRequestInFolder(col.id, folder.id) }),
-        Button({ icon: 'folder', variant: 'ghost', size: 'xs', title: 'New subfolder', onClick: () => onNewFolder(col.id, folder.id) }),
+        Button({ icon: 'folderPlus', variant: 'ghost', size: 'xs', title: 'New subfolder', onClick: () => onNewFolder(col.id, folder.id) }),
         Button({ icon: 'edit', variant: 'ghost', size: 'xs', title: 'Rename folder', onClick: () => onRenameFolder(col.id, folder) }),
         Button({ icon: 'trash', variant: 'ghost', size: 'xs', title: 'Delete folder', onClick: () => ConfirmDialog({ title: 'Delete Folder', message: `Delete "${folder.name}" and ${total} nested request(s)?`, confirmLabel: 'Delete', onConfirm: () => onDeleteFolder(col.id, folder.id) }) })
       )
@@ -67,7 +67,7 @@ window.UI.renderSidenavTree = function renderSidenavTree({
       Pill({ text: String(total), tone: c.id === activeColId ? 'accent' : '' }),
       el('div', { class: 'apiman-row-actions', onClick: (e) => e.stopPropagation() },
         Button({ icon: 'plus', variant: 'ghost', size: 'xs', title: 'Add request to collection', onClick: () => onNewRequestInFolder(c.id, '') }),
-        Button({ icon: 'folder', variant: 'ghost', size: 'xs', title: 'New subfolder', onClick: () => onNewFolder(c.id, '') }),
+        Button({ icon: 'folderPlus', variant: 'ghost', size: 'xs', title: 'New subfolder', onClick: () => onNewFolder(c.id, '') }),
         Button({ icon: 'edit', variant: 'ghost', size: 'xs', title: 'Rename collection', onClick: () => onRenameCollection(c) }),
         Button({ icon: 'trash', variant: 'ghost', size: 'xs', title: 'Delete collection', onClick: () => ConfirmDialog({ title: 'Delete Collection', message: `Delete "${c.name}" and its ${total} request(s)?`, confirmLabel: 'Delete', onConfirm: () => onDeleteCollection(c.id) }) })
       )

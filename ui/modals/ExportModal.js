@@ -21,6 +21,8 @@ window.UI.ExportModal = function ExportModal({ collections, activeColId, activeR
       Select({
         options: [
           { value: 'postman', label: 'Postman Collection JSON (v2.1)' },
+          { value: 'openapi', label: 'OpenAPI 3.0 JSON' },
+          { value: 'markdown', label: 'Markdown API Docs (.md)' },
           { value: 'bru', label: 'Bruno (.bru) — Active / First Request' },
           { value: 'curl', label: 'cURL Shell Script (.sh) — Active / First Request' }
         ],

@@ -2,11 +2,12 @@
 .apiman-icon { flex-shrink: 0; display: inline-block; vertical-align: middle; }
 .apiman-brand .apiman-icon { transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1); transform-origin: center; }
 .apiman-brand:hover .apiman-icon { transform: scale(1.1); }
-.apiman-btn { height: 30px; padding: 0 11px; transition: background-color 0.14s, color 0.14s, border-color 0.14s; }
-.apiman-btn-sm { height: 28px; padding: 0 9px; font-size: 12px; }
-.apiman-btn-xs { height: 22px; padding: 0 6px; font-size: 11px; }
-.apiman-btn-icon { width: 28px; padding: 0; justify-content: center; }
-.apiman-btn-xs.apiman-btn-icon { width: 22px; }
+.apiman-btn { height: var(--apiman-ctrl-h); padding: 0 12px; font-size: 13px; transition: background-color 0.14s, color 0.14s, border-color 0.14s; }
+.apiman-btn-sm { height: var(--apiman-ctrl-sm); padding: 0 10px; font-size: 12.5px; }
+.apiman-btn-xs { height: 28px; padding: 0 9px; font-size: 12px; }
+.apiman-btn-icon { width: var(--apiman-ctrl-sm); padding: 0; justify-content: center; }
+.apiman-btn-xs.apiman-btn-icon { width: 28px; }
+.lerd-pill { font-size: 11px; line-height: 1.25; padding: 3px 8px; border-radius: 5px; font-weight: 600; }
 .apiman-window.density-compact .apiman-btn { height: 26px; padding: 0 8px; }
 .apiman-window.density-compact .apiman-btn-sm { height: 24px; padding: 0 7px; }
 .apiman-btn-ghost { background: transparent; border-color: transparent; color: var(--lerd-text-muted); }
@@ -29,19 +30,20 @@
 
 .apiman-segmented {
   display: inline-flex;
-  padding: 2px;
+  flex-wrap: wrap;
+  padding: 3px;
   gap: 2px;
   background: var(--lerd-surface-hover);
   border: 1px solid var(--lerd-line);
-  border-radius: 6px;
+  border-radius: 7px;
 }
 .apiman-seg-btn {
-  height: 22px;
-  padding: 0 9px;
-  font-size: 11px;
+  height: 28px;
+  padding: 0 11px;
+  font-size: 12px;
   font-weight: 500;
   border: 0;
-  border-radius: 4px;
+  border-radius: 5px;
   background: transparent;
   color: var(--lerd-text-muted);
 }

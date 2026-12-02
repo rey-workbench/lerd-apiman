@@ -1,11 +1,60 @@
 /* Dialogs, Window Settings, Footer Grip, Responsive & Motion */
-dialog.apiman-dialog-wide { width: min(620px, calc(100vw - 24px)); }
+dialog.apiman-dialog-wide { width: min(640px, calc(100vw - 24px)); }
+dialog::backdrop { backdrop-filter: blur(3px); }
 .apiman-dialog-body { min-width: 0; }
 .apiman-dialog-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
 .apiman-dialog-head h3 { margin: 0 0 2px; }
-.apiman-dialog-actions { justify-content: flex-end; padding-top: 4px; }
-.apiman-file-label { font-size: 11px; color: var(--lerd-accent); cursor: pointer; }
-.apiman-file-input { display: none; }
+.apiman-dialog-actions { justify-content: flex-end; padding-top: 6px; }
+.apiman-file-label {
+  position: relative; overflow: hidden;
+  display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px;
+  font-size: 12px; color: var(--lerd-text); cursor: pointer;
+  background: var(--lerd-surface); border: 1px dashed var(--lerd-line); border-radius: 6px;
+  transition: border-color 0.14s, background-color 0.14s, color 0.14s;
+}
+.apiman-file-label:hover { border-color: var(--lerd-accent); color: var(--lerd-accent); background: color-mix(in oklab, var(--lerd-accent) 8%, var(--lerd-surface)); }
+
+.apiman-select {
+  display: inline-flex; align-items: center; justify-content: space-between; gap: 8px;
+  height: var(--apiman-ctrl-h); padding: 0 11px; text-align: left; cursor: pointer;
+  background: var(--lerd-surface); color: var(--lerd-text);
+  border: 1px solid var(--lerd-line); border-radius: var(--apiman-radius-ctrl); font-size: 13px;
+  transition: border-color 0.14s, box-shadow 0.14s, background-color 0.14s;
+}
+.apiman-select:hover { background: var(--lerd-surface-hover); }
+.apiman-select:focus-visible { border-color: var(--lerd-accent); box-shadow: 0 0 0 2px color-mix(in oklab, var(--lerd-accent) 16%, transparent); outline: none; }
+.apiman-navbar .apiman-select, .apiman-body-tools .apiman-select { height: var(--apiman-ctrl-sm); font-size: 12px; }
+.apiman-env-picker .apiman-select { min-width: 150px; }
+
+.apiman-menu {
+  position: fixed; z-index: 9999; max-height: 260px; overflow-y: auto; padding: 4px;
+  background: var(--lerd-card); border: 1px solid var(--lerd-line); border-radius: 8px;
+  box-shadow: 0 10px 28px color-mix(in oklab, #000 35%, transparent); display: flex; flex-direction: column; gap: 1px;
+}
+.apiman-menu-item {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%;
+  padding: 6px 9px; border: 0; border-radius: 5px; background: transparent; color: var(--lerd-text);
+  font-size: 12.5px; text-align: left; cursor: pointer; transition: background-color 0.1s, color 0.1s;
+}
+.apiman-menu-item:hover { background: var(--lerd-surface-hover); }
+.apiman-menu-item.is-selected { background: color-mix(in oklab, var(--lerd-accent) 14%, transparent); color: var(--lerd-accent); font-weight: 600; }
+
+.apiman-dropzone {
+  position: relative; overflow: hidden;
+  display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 82px; padding: 14px 16px;
+  border: 1.5px dashed color-mix(in oklab, var(--lerd-accent) 45%, var(--lerd-line)); border-radius: 9px;
+  background: color-mix(in oklab, var(--lerd-accent) 5%, var(--lerd-surface)); color: var(--lerd-text);
+  cursor: pointer; transition: border-color 0.14s, background-color 0.14s, box-shadow 0.14s;
+}
+.apiman-dropzone.is-compact { min-height: var(--apiman-ctrl-h); height: var(--apiman-ctrl-h); padding: 0 11px; justify-content: flex-start; flex: 0 0 auto; width: 100%; border-radius: var(--apiman-radius-ctrl); }
+.apiman-row > .apiman-dropzone.is-compact { flex: 1 1 180px; width: auto; }
+.apiman-dropzone:hover, .apiman-dropzone.is-dragover { border-color: var(--lerd-accent); background: color-mix(in oklab, var(--lerd-accent) 12%, var(--lerd-surface)); box-shadow: 0 0 0 2px color-mix(in oklab, var(--lerd-accent) 18%, transparent); }
+.apiman-dropzone .apiman-icon { color: var(--lerd-accent); }
+.apiman-dropzone-hint { font-size: 12.5px; font-weight: 500; color: var(--lerd-text); }
+.apiman-dropzone-name { font-size: 12px; font-weight: 600; color: var(--lerd-text); }
+.apiman-dropzone-clear { position: relative; z-index: 2; }
+.apiman-file-input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; z-index: 1; }
+.apiman-file-input::file-selector-button { width: 100%; height: 100%; cursor: pointer; }
 .apiman-pref-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
 .apiman-range { width: 100%; padding: 0 !important; border: 0 !important; background: transparent !important; }
 .apiman-shortcuts-box { padding: 10px; border: 1px solid var(--lerd-line); border-radius: 7px; background: var(--lerd-surface-hover); }

@@ -1,53 +1,37 @@
 /* Main Shell & Recursive Sidenav Tree */
-.apiman-shell {
-  flex: 1 1 auto;
-  min-height: 0;
-  display: grid;
-  grid-template-columns: var(--apiman-sidebar-w) 6px minmax(0, 1fr);
-  align-items: stretch;
-}
-.apiman-window.sidebar-right .apiman-shell {
-  grid-template-columns: minmax(0, 1fr) 6px var(--apiman-sidebar-w);
-}
+.apiman-shell { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: var(--apiman-sidebar-w) 6px minmax(0, 1fr); align-items: stretch; }
+.apiman-window.sidebar-right .apiman-shell { grid-template-columns: minmax(0, 1fr) 6px var(--apiman-sidebar-w); }
 .apiman-window.sidebar-collapsed .apiman-shell { grid-template-columns: minmax(0, 1fr); }
 .apiman-window.sidebar-collapsed .apiman-sidenav,
 .apiman-window.sidebar-collapsed .apiman-splitter-sidebar { display: none; }
 
 .apiman-sidenav {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  min-height: 0;
-  background: var(--lerd-card);
-  border: 1px solid var(--lerd-line);
-  border-radius: 8px;
-  overflow: hidden;
+  display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden;
+  background: var(--lerd-card); border: 1px solid var(--lerd-line); border-radius: 10px;
+  box-shadow: 0 1px 2px color-mix(in oklab, #000 8%, transparent);
 }
 .apiman-sidenav-head { display: flex; padding: 8px; border-bottom: 1px solid var(--lerd-line); }
 .apiman-sidenav-head .apiman-segmented { width: 100%; }
 .apiman-sidenav-head .apiman-seg-btn { flex: 1; }
 .apiman-sidenav-search { display: flex; gap: 6px; padding: 6px 8px; border-bottom: 1px solid var(--lerd-line); }
 .apiman-search-box {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 0 7px;
-  height: 28px;
-  background: var(--lerd-surface);
-  border: 1px solid var(--lerd-line);
-  border-radius: 6px;
+  display: flex; align-items: center; gap: 6px; padding: 0 8px; height: var(--apiman-ctrl-sm);
+  background: var(--lerd-surface); border: 1px solid var(--lerd-line); border-radius: var(--apiman-radius-ctrl);
+  transition: border-color 0.14s, box-shadow 0.14s;
 }
-.apiman-search-box:focus-within { border-color: var(--lerd-accent); }
+.apiman-search-box:focus-within { border-color: var(--lerd-accent); box-shadow: 0 0 0 2px color-mix(in oklab, var(--lerd-accent) 16%, transparent); }
 .apiman-search-box .apiman-icon { color: var(--lerd-text-muted); }
-.apiman-search-input { border: 0 !important; background: transparent !important; padding: 0 !important; height: 22px !important; min-width: 0; flex: 1; }
+.apiman-search-input { border: 0 !important; background: transparent !important; box-shadow: none !important; padding: 0 !important; height: 26px !important; min-width: 0; flex: 1; font-size: 12.5px !important; }
 .apiman-sidenav-body { flex: 1 1 auto; min-height: 200px; overflow: auto; padding: 4px 0; }
 
 .apiman-col-group { display: flex; flex-direction: column; }
 .apiman-col-head {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 6px;
-  padding: 7px 10px;
+  min-height: 32px;
+  padding: 5px 10px;
   cursor: pointer;
   user-select: none;
   color: var(--lerd-text-strong);
@@ -72,24 +56,34 @@
 }
 .apiman-tree-folder,
 .apiman-nav-item {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 6px;
-  padding: 6px 8px 6px calc(10px + var(--depth, 1) * 14px);
+  min-height: 32px;
+  padding: 5px 8px 5px calc(10px + var(--depth, 1) * 14px);
   cursor: pointer;
   font-size: 12.5px;
-  border-radius: 5px;
-  margin: 1px 4px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  margin: 1px 5px;
+  transition: background-color 0.12s, color 0.12s, border-color 0.12s;
 }
 .apiman-tree-folder { user-select: none; color: var(--lerd-text-strong); font-weight: 500; }
 .apiman-tree-folder:hover,
 .apiman-nav-item:hover { background: var(--lerd-surface-hover); }
-.apiman-nav-item.is-active { background: color-mix(in oklab, var(--lerd-accent) 12%, transparent); color: var(--lerd-text); font-weight: 600; }
-.apiman-row-actions { display: none; align-items: center; gap: 2px; flex-shrink: 0; }
+.apiman-nav-item.is-active { background: var(--lerd-surface-hover); border-color: var(--lerd-line); color: var(--lerd-text); font-weight: 600; }
+.apiman-row-actions {
+  position: absolute; right: 6px; top: 50%; transform: translateY(-50%);
+  display: inline-flex; align-items: center; gap: 2px; padding-left: 6px;
+  background: var(--lerd-surface-hover); border-radius: 5px;
+  opacity: 0; pointer-events: none; transition: opacity 0.12s;
+}
 .apiman-col-head:hover .apiman-row-actions,
 .apiman-tree-folder:hover .apiman-row-actions,
-.apiman-nav-item:hover .apiman-row-actions { display: inline-flex; }
+.apiman-nav-item:hover .apiman-row-actions { opacity: 1; pointer-events: auto; }
 
-.apiman-hist-item { display: flex; flex-direction: column; gap: 3px; padding: 7px 10px; cursor: pointer; border-bottom: 1px solid var(--lerd-line); }
+.apiman-hist-item { display: flex; flex-direction: column; gap: 3px; padding: 7px 10px; margin: 2px 5px; border: 1px solid transparent; border-radius: 6px; cursor: pointer; }
 .apiman-hist-item:hover { background: var(--lerd-surface-hover); }
-.apiman-hist-url { font-size: 11px; color: var(--lerd-text); }
+.apiman-hist-item.is-active { background: var(--lerd-surface-hover); border-color: var(--lerd-line); }
+.apiman-hist-url { font-size: 12px; color: var(--lerd-text); }

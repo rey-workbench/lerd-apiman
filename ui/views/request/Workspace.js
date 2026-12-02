@@ -1,10 +1,15 @@
 window.UI.RequestWorkspace = function RequestWorkspace({
   req, colName = '', breadcrumb = '', tab = 'body', res = null, vars = {}, busy = false, wordWrap = true, maximizedPane = '',
-  onChange, onTabChange, onSend, onSave, onSaveAs, onToggleMaximizeRequest, onToggleMaximizeResponse, onToggleWrap, onSampleRequest
+  onChange, onTabChange, onSend, onSave, onSaveAs, onToggleMaximizeRequest, onToggleMaximizeResponse, onToggleWrap, onSampleRequest, onSaveExample, onDeleteExample, onLoadExample
 }) {
-  const { el, Button, Pill, Input, Select, ResponseViewer, RequestMetaEditors, renderRequestBodyEditor } = window.UI;
+  const { el, Button, Pill, Input, UrlInput, Select, ResponseViewer, RequestMetaEditors, renderRequestBodyEditor } = window.UI;
   const METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS'];
-  const PROTOCOLS = [{ value: 'http', label: 'HTTP' }, { value: 'graphql', label: 'GraphQL' }, { value: 'ws', label: 'WS' }, { value: 'grpc', label: 'gRPC' }];
+  const PROTOCOLS = [
+    { value: 'http', label: 'HTTP' }, { value: 'graphql', label: 'GraphQL' },
+    { value: 'ws', label: 'WS' }, { value: 'grpc', label: 'gRPC' },
+    { value: 'sse', label: 'SSE' }, { value: 'jsonrpc', label: 'JSON-RPC' },
+    { value: 'mqtt', label: 'MQTT' }, { value: 'socketio', label: 'Socket.IO' }
+  ];
   const urlPlaceholder = req.protocol === 'ws' ? 'wss://echo.websocket.events' : req.protocol === 'grpc' ? 'http://127.0.0.1:50051' : 'https://api.example.test/v1/resource';
 
   const paramsCount = (req.params || []).filter((p) => p.enabled !== false && p.key).length;
@@ -38,17 +43,13 @@ window.UI.RequestWorkspace = function RequestWorkspace({
       }
     }),
     req.protocol === 'http'
-      ? el('div', { class: 'apiman-method-wrap' },
-          el('span', { class: `apiman-method-dot is-${req.method.toLowerCase()}`, 'aria-hidden': 'true' }),
-          Select({ options: METHODS, value: req.method, className: 'apiman-method-select', ariaLabel: 'HTTP Method', onChange: (v) => onChange({ method: v }, true) })
-        )
-      : Pill({ text: req.protocol === 'graphql' ? 'POST' : req.protocol.toUpperCase(), tone: 'accent', mono: true }),
-    Input({
+      ? Select({ options: METHODS, value: req.method, className: `apiman-method-select is-${req.method.toLowerCase()}`, ariaLabel: 'HTTP Method', onChange: (v) => onChange({ method: v }, true) })
+      : el('span', { class: `apiman-method-select apiman-method-static ${req.protocol === 'sse' ? 'is-get' : 'is-post'}` }, req.protocol === 'graphql' ? 'POST' : req.protocol === 'sse' ? 'GET' : req.protocol.toUpperCase()),
+    UrlInput({
       value: req.url,
       placeholder: urlPlaceholder,
-      mono: true,
-      grow: true,
-      className: 'apiman-url-input',
+      vars,
+      spot: 'url',
       onInput: (e) => {
         const nextUrl = e.target.value;
         onChange({ url: nextUrl, ...(req.protocol === 'http' && nextUrl.includes('?') ? { params: RequestMetaEditors.parseUrlQueryParams(nextUrl) } : {}) });
@@ -63,10 +64,11 @@ window.UI.RequestWorkspace = function RequestWorkspace({
   const reqTabs = el('div', { class: 'apiman-subbar' },
     el('div', { class: 'lerd-tabs apiman-tabs-compact' },
       req.protocol === 'http' ? el('button', { type: 'button', 'aria-selected': tab === 'params' ? 'true' : 'false', onClick: () => onTabChange('params') }, `Params (${paramsCount})`) : null,
-      el('button', { type: 'button', 'aria-selected': tab === 'auth' ? 'true' : 'false', onClick: () => onTabChange('auth') }, 'Auth', authActive ? el('span', { class: 'apiman-dot' }) : null),
+      el('button', { type: 'button', 'data-spot': 'tab-auth', 'aria-selected': tab === 'auth' ? 'true' : 'false', onClick: () => onTabChange('auth') }, 'Auth', authActive ? el('span', { class: 'apiman-dot' }) : null),
       el('button', { type: 'button', 'aria-selected': tab === 'headers' ? 'true' : 'false', onClick: () => onTabChange('headers') }, `Headers (${headersCount})`),
       el('button', { type: 'button', 'aria-selected': tab === 'body' ? 'true' : 'false', onClick: () => onTabChange('body') }, bodyLabel, bodyActive ? el('span', { class: 'apiman-dot' }) : null),
-      el('button', { type: 'button', 'aria-selected': tab === 'settings' ? 'true' : 'false', onClick: () => onTabChange('settings') }, 'Settings')
+      el('button', { type: 'button', 'aria-selected': tab === 'tests' ? 'true' : 'false', onClick: () => onTabChange('tests') }, `Tests (${(req.assertions || []).length})`),
+      el('button', { type: 'button', 'data-spot': 'tab-settings', 'aria-selected': tab === 'settings' ? 'true' : 'false', onClick: () => onTabChange('settings') }, 'Settings')
     )
   );
 
@@ -83,7 +85,7 @@ window.UI.RequestWorkspace = function RequestWorkspace({
 
   const responsePane = ResponseViewer({
     res, req, vars, busy, wordWrap, maximized: maximizedPane === 'response',
-    onToggleWrap, onToggleMaximize: onToggleMaximizeResponse, onSampleRequest
+    onToggleWrap, onToggleMaximize: onToggleMaximizeResponse, onSampleRequest, onSaveExample, onDeleteExample, onLoadExample
   });
 
   return { requestPane, responsePane };
