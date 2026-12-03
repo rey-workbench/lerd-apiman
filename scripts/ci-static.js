@@ -56,10 +56,13 @@ if (/\bsaveTo\b/.test(manifest)) fail('Forbidden saveTo in plugin.yaml');
 for (const ln of manifest.split(/\r?\n/)) {
   if (/^\s+-\s+\{\s*path:/.test(ln) && !/loopback_only: true/.test(ln)) fail(`Missing loopback_only: ${ln}`);
 }
-for (const f of walk(path.join(ROOT, 'bin/routes')).filter((x) => x.endsWith('.js'))) {
-  if (textLines(f)[0] !== '#!/usr/bin/env node') fail(`Missing shebang: ${rel(f)}`);
-  if (lineCount(f) > 6) fail(`Route wrapper >6 lines: ${rel(f)}`);
+for (const dir of ['bin/routes', 'bin/mcp']) {
+  for (const f of walk(path.join(ROOT, dir)).filter((x) => x.endsWith('.js'))) {
+    if (textLines(f)[0] !== '#!/usr/bin/env node') fail(`Missing shebang: ${rel(f)}`);
+    if (lineCount(f) > 6) fail(`Wrapper >6 lines: ${rel(f)}`);
+  }
 }
+if (/^\s+run:\s*bin\/cli\.js\b/m.test(manifest)) fail('MCP tools in plugin.yaml must use explicit bin/mcp/<tool>.js');
 for (const d of ['unit', 'integration', 'security', 'regression', 'ui']) {
   if (!fs.existsSync(path.join(ROOT, 'test', d, 'index.js'))) fail(`Missing test/${d}/index.js`);
 }

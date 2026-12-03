@@ -54,7 +54,7 @@ Requires **Node.js** on the host (and optional `grpcurl` in `PATH` for gRPC call
 - **Site Tab (`API`)**: Pre-fills `https://<site-domain>/api` and scopes collections/history to the active site.
 - **Overview Card**: Compact summary of collections, requests, active environment, and latest execution status.
 - **CLI Commands (10)**: `lerd apiman:send` (`--out`), `lerd apiman:list`, `lerd apiman:import`, `lerd apiman:export` (`--out`), `lerd apiman:run`, `lerd apiman:mock`, `lerd apiman:env`, `lerd apiman:cookies`, `lerd apiman:github`, `lerd apiman:backup`.
-- **MCP Tools (12)**: `apiman_list`, `apiman_send` (`saveExampleName`), `apiman_import`, `apiman_save` (`example`), `apiman_delete` (`example`), `apiman_export`, `apiman_run`, `apiman_env`, `apiman_cookies`, `apiman_github`, `apiman_lerd`, `apiman_backup`.
+- **MCP Tools (12)** (explicit `bin/mcp/<tool>.js` entrypoints): `apiman_list`, `apiman_send` (`saveExampleName`), `apiman_import`, `apiman_save` (`example`), `apiman_delete` (`example`), `apiman_export`, `apiman_run`, `apiman_env`, `apiman_cookies`, `apiman_github`, `apiman_lerd`, `apiman_backup`.
 - **API Routes** (all `loopback_only: true`): `list`, `export`, `lerd` (GET) and `send`, `save`, `delete`, `import`, `github`, `env`, `prefs`, `auth`, `cookies`, `runner`, `backup` (POST).
 
 ## Storage, Permissions & Network

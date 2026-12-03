@@ -21,9 +21,9 @@ function sanitizeMcpArgs(action, args = {}) {
   return args;
 }
 
-async function runMcp() {
+async function runMcp(toolOverride) {
   const raw = fs.readFileSync(0, 'utf8').trim();
-  const rawTool = process.env.LERD_MCP_TOOL || '';
+  const rawTool = toolOverride || process.env.LERD_MCP_TOOL || '';
   const action = rawTool === 'run' ? 'runner' : rawTool;
   const args = sanitizeMcpArgs(action, raw ? JSON.parse(raw) : {});
   const res = await dispatch(action, { body: args, site: args.site || process.env.LERD_SITE || '' });
@@ -86,8 +86,8 @@ async function runCli(cmdOverride, argsOverride) {
   throw new Error(`Unknown command: ${cmd}`);
 }
 
-function main(cmdOverride, argsOverride) {
-  const runner = process.env.LERD_SURFACE === 'mcp' ? runMcp() : runCli(cmdOverride, argsOverride);
+function main(cmdOverride, argsOverride, forceMcp) {
+  const runner = (forceMcp || process.env.LERD_SURFACE === 'mcp') ? runMcp(cmdOverride) : runCli(cmdOverride, argsOverride);
   return runner.catch((err) => {
     process.stderr.write((err.message || String(err)) + '\n');
     process.exit(1);

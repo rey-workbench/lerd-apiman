@@ -42,6 +42,8 @@ lerd apiman:backup export backup.json
 
 ## Lerd MCP Tools (12 Tools)
 
+Each tool in `plugin.yaml` routes to its explicit `bin/mcp/<tool>.js` entrypoint (`bin/cli.js` also retains `LERD_MCP_TOOL` fallback).
+
 - `apiman_list` — List collections, environments, history & preferences.
 - `apiman_send` — Execute any of the 8 protocols with Env, Vault secrets, 15 auth schemes, Cookie Jar, mTLS & assertions.
 - `apiman_import` — Auto-detect or explicit import (JSON, URL, file, folder, `.zip`, cURL, `.bru`, `.env`).

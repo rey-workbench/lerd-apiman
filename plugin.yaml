@@ -26,51 +26,51 @@ mcp:
     - name: list
       description: List saved collections, environments, history, and preferences
       input_schema: { type: object, properties: { site: { type: string } } }
-      run: bin/cli.js
+      run: bin/mcp/list.js
     - name: send
       description: Execute HTTP/GraphQL/WS/gRPC/SSE/JSON-RPC/MQTT/Socket.IO request with env, Vault secrets (from local env), 15 auth schemes, cookies, assertions, optional saveExampleName
       input_schema: { type: object, required: [url], properties: { method: { type: string, default: GET }, url: { type: string }, protocol: { type: string, enum: [http, graphql, ws, grpc, sse, jsonrpc, mqtt, socketio], default: http }, headers: { type: object }, params: { type: array }, auth: { type: object }, bodyMode: { type: string }, body: { type: string }, query: { type: string }, variables: { type: string }, options: { type: object }, assertions: { type: array }, envId: { type: string }, collectionId: { type: string }, saveExampleName: { type: string }, site: { type: string } } }
-      run: bin/cli.js
+      run: bin/mcp/send.js
     - name: import
       description: Auto-import collection/env from JSON, URL (GitHub/Postman/OpenAPI), local file, folder (Bruno), .zip, cURL, .bru, or .env
       input_schema: { type: object, required: [content], properties: { format: { type: string, enum: [auto, postman, postman_url, bru, curl, openapi, openapi_url, har, insomnia, thunder, hoppscotch, dotenv], default: auto }, content: { type: string }, zipBase64: { type: string }, name: { type: string }, site: { type: string } } }
-      run: bin/cli.js
+      run: bin/mcp/import.js
     - name: save
       description: Save/update a request, collection, folder, duplicate request, or saved response example
       input_schema: { type: object, properties: { mode: { type: string, enum: [request, collection, folder, duplicate, example] }, collectionId: { type: string }, collectionName: { type: string }, folderId: { type: string }, parentFolderId: { type: string }, name: { type: string }, requestId: { type: string }, request: { type: object }, example: { type: object }, site: { type: string } } }
-      run: bin/cli.js
+      run: bin/mcp/save.js
     - name: delete
       description: Delete a collection, folder, request, saved example, or clear history
       input_schema: { type: object, properties: { target: { type: string }, collectionId: { type: string }, folderId: { type: string }, requestId: { type: string }, exampleId: { type: string }, site: { type: string } } }
-      run: bin/cli.js
+      run: bin/mcp/delete.js
     - name: export
       description: Export a collection or request as Postman, OpenAPI, Markdown, .bru, or cURL
       input_schema: { type: object, required: [collectionId], properties: { collectionId: { type: string }, requestId: { type: string }, format: { type: string, enum: [postman, openapi, markdown, bru, curl], default: postman } } }
-      run: bin/cli.js
+      run: bin/mcp/export.js
     - name: run
       description: Run a saved collection/folder with assertions & load-test metrics (p50/p95/p99/rps)
       input_schema: { type: object, required: [collectionId], properties: { collectionId: { type: string }, envId: { type: string }, site: { type: string }, iterations: { type: integer, default: 1 }, concurrency: { type: integer, default: 1 }, delayMs: { type: integer, default: 0 } } }
-      run: bin/cli.js
+      run: bin/mcp/run.js
     - name: env
       description: Manage environments (list, upsert, delete, activate)
       input_schema: { type: object, properties: { action: { type: string, enum: [list, upsert, delete, activate], default: list }, id: { type: string }, env: { type: object } } }
-      run: bin/cli.js
+      run: bin/mcp/env.js
     - name: cookies
       description: Inspect or clear the Cookie Jar
       input_schema: { type: object, properties: { action: { type: string, enum: [list, clear], default: list }, domain: { type: string } } }
-      run: bin/cli.js
+      run: bin/mcp/cookies.js
     - name: github
       description: Pull or push collections (.json or .bru) with a GitHub repository
       input_schema: { type: object, required: [action, repo], properties: { action: { type: string, enum: [pull, push] }, repo: { type: string }, filePath: { type: string, default: apiman.json }, branch: { type: string, default: main }, token: { type: string }, collectionId: { type: string }, site: { type: string } } }
-      run: bin/cli.js
+      run: bin/mcp/github.js
     - name: lerd
       description: Discover local Lerd sites and services for quick API connection
       input_schema: { type: object, properties: {} }
-      run: bin/cli.js
+      run: bin/mcp/lerd.js
     - name: backup
       description: Export or restore full workspace backup (collections, envs, cookies)
       input_schema: { type: object, properties: { bundle: { type: string }, bundlePath: { type: string } } }
-      run: bin/cli.js
+      run: bin/mcp/backup.js
 
 api:
   - { path: list, methods: [GET], loopback_only: true, run: bin/routes/list.js }

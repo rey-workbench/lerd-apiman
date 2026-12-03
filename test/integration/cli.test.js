@@ -56,13 +56,19 @@ test('integration/cli: listLocalTargets reads Lerd /api/sites & /api/services wi
   }
 });
 
-test('integration/cli: subprocess cmd & MCP smoke', () => {
+test('integration/cli: subprocess cmd & manifest MCP entrypoints without LERD_MCP_TOOL', () => {
+  const manifest = fs.readFileSync(path.join(__dirname, '..', '..', 'plugin.yaml'), 'utf8');
+  const mcpRuns = [...manifest.matchAll(/run:\s*(bin\/mcp\/[a-z]+\.js)/g)].map((m) => m[1]);
+  assert.equal(mcpRuns.length, 12);
+  for (const r of mcpRuns) assert.equal(fs.existsSync(path.join(__dirname, '..', '..', r)), true);
   withTmpData('apiman-cli-sub-', () => {
     assert.equal(runBin('bin/cmd/import.js', { args: ['curl -X GET https://api.test/ping', 'Smoke'] }).status, 0);
     assert.match(runBin('bin/cmd/list.js').stdout, /"Smoke"/);
     assert.match(runBin('bin/cmd/env.js', { args: ['list'] }).stdout, /"environments"/);
     assert.match(runBin('bin/cmd/cookies.js', { args: ['list'] }).stdout, /"cookies"/);
+    const mcpEnv = { LERD_SURFACE: 'mcp' };
+    assert.match(runBin('bin/mcp/list.js', { input: '{}', env: mcpEnv }).stdout, /"Smoke"/);
+    assert.match(runBin('bin/mcp/backup.js', { input: '{}', env: mcpEnv }).stdout, /"apimanBackup": 1/);
     assert.match(runBin('bin/cli.js', { input: '{}', env: { LERD_SURFACE: 'mcp', LERD_MCP_TOOL: 'list' } }).stdout, /"Smoke"/);
-    assert.match(runBin('bin/cli.js', { input: '{}', env: { LERD_SURFACE: 'mcp', LERD_MCP_TOOL: 'backup' } }).stdout, /"apimanBackup": 1/);
   });
 });
