@@ -4,7 +4,6 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const http = require('node:http');
-const os = require('node:os');
 const path = require('node:path');
 const { withTmpData } = require('../helpers');
 
@@ -28,19 +27,16 @@ test('regression: stripImportedLocalPaths keeps embedded base64 and handles null
 });
 
 test('regression: dirImporter ignores symlinks pointing outside root folder', () => {
-  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'apiman-dir-'));
-  const root = path.join(tmp, 'col');
-  const outside = path.join(tmp, 'col2');
-  fs.mkdirSync(root);
-  fs.mkdirSync(outside);
-  fs.writeFileSync(path.join(root, 'ok.bru'), 'meta {\n  name: OK\n}\nget {\n  url: https://api.test/ok\n}\n');
-  fs.writeFileSync(path.join(outside, 'leak.bru'), 'meta {\n  name: Leak\n}\nget {\n  url: https://evil.test\n}\n');
-  fs.symlinkSync(path.join(outside, 'leak.bru'), path.join(root, 'escape.bru'));
-  try {
+  withTmpData('apiman-dir-', (tmp) => {
+    const root = path.join(tmp, 'col');
+    const outside = path.join(tmp, 'col2');
+    fs.mkdirSync(root);
+    fs.mkdirSync(outside);
+    fs.writeFileSync(path.join(root, 'ok.bru'), 'meta {\n  name: OK\n}\nget {\n  url: https://api.test/ok\n}\n');
+    fs.writeFileSync(path.join(outside, 'leak.bru'), 'meta {\n  name: Leak\n}\nget {\n  url: https://evil.test\n}\n');
+    fs.symlinkSync(path.join(outside, 'leak.bru'), path.join(root, 'escape.bru'));
     assert.deepEqual(importDirectory(root).requests.map((r) => r.name), ['OK']);
-  } finally {
-    fs.rmSync(tmp, { recursive: true, force: true });
-  }
+  });
 });
 
 test('regression: cross-origin redirect strips Authorization & Cookie, blocks non-HTTP(S), and API send ignores saveTo', async () => {

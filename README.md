@@ -65,5 +65,6 @@ Requires **Node.js** on the host (and optional `grpcurl` in `PATH` for gRPC call
 ## Tests
 
 ```sh
+node scripts/ci-static.js
 node test/run.js
 ```

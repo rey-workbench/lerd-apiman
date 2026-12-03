@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const http = require('node:http');
 const path = require('node:path');
-const { withTmpData } = require('../helpers');
+const { withTmpData, runBin } = require('../helpers');
 const { parseFlag, runExtraCli } = require('../../bin/cmd/extras');
 const { dispatch } = require('../../bin/api');
 const { listLocalTargets } = require('../../bin/services/lerd');
@@ -54,4 +54,15 @@ test('integration/cli: listLocalTargets reads Lerd /api/sites & /api/services wi
     if (prevTok === undefined) delete process.env.LERD_API_TOKEN; else process.env.LERD_API_TOKEN = prevTok;
     srv.close();
   }
+});
+
+test('integration/cli: subprocess cmd & MCP smoke', () => {
+  withTmpData('apiman-cli-sub-', () => {
+    assert.equal(runBin('bin/cmd/import.js', { args: ['curl -X GET https://api.test/ping', 'Smoke'] }).status, 0);
+    assert.match(runBin('bin/cmd/list.js').stdout, /"Smoke"/);
+    assert.match(runBin('bin/cmd/env.js', { args: ['list'] }).stdout, /"environments"/);
+    assert.match(runBin('bin/cmd/cookies.js', { args: ['list'] }).stdout, /"cookies"/);
+    assert.match(runBin('bin/cli.js', { input: '{}', env: { LERD_SURFACE: 'mcp', LERD_MCP_TOOL: 'list' } }).stdout, /"Smoke"/);
+    assert.match(runBin('bin/cli.js', { input: '{}', env: { LERD_SURFACE: 'mcp', LERD_MCP_TOOL: 'backup' } }).stdout, /"apimanBackup": 1/);
+  });
 });

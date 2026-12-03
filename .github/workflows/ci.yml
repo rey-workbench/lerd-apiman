@@ -14,8 +14,8 @@ permissions:
   contents: read
 
 jobs:
-  lint:
-    name: Lint
+  static:
+    name: Static & SAST
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -23,57 +23,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Syntax, line-count (<=100), unminified vendor & offline HTML
-        run: |
-          find bin ui test -type f ! -path 'ui/vendor/*' -name '*.js' -exec node --check {} +
-          find bin ui test -type f ! -path 'ui/vendor/*' \( -name '*.js' -o -name '*.css' -o -name '*.yaml' \) -exec wc -l {} + \
-            | awk '$1 > 100 && $2 != "total" { print "OVER:", $0; err=1 } END { exit err }'
-          test "$(wc -l < plugin.yaml)" -le 100
-          test "$(wc -l < ui/vendor/highlight.js)" -ge 100
-          ! grep -rnE '<(script|link)[^>]+https?://' ui/*.html
+      - run: node scripts/ci-static.js
 
-  architecture:
-    name: Architecture
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@v4
-      - name: Manifest keys, loopback_only routes, thin wrappers & assets
-        run: |
-          for k in api_version name lerd version description docs icon screenshots requires; do
-            grep -q "^${k}:" plugin.yaml || { echo "Missing key: $k"; exit 1; }
-          done
-          ! grep -q '\bsaveTo\b' plugin.yaml
-          awk '/^[[:space:]]+-[[:space:]]+\{[[:space:]]*path:/ { if ($0 !~ /loopback_only: true/) { print "Missing loopback_only:", $0; err=1 } } END { exit err }' plugin.yaml
-          for f in bin/routes/*.js; do
-            head -n1 "$f" | grep -q '^#!/usr/bin/env node$'
-            test "$(wc -l < "$f")" -le 6
-          done
-          for d in unit integration security regression ui; do test -f "test/$d/index.js"; done
-          for img in docs/images/*; do test "$(wc -c < "$img")" -le 1048576; done
-
-  lerd-check:
-    name: Lerd Check
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@v4
-      - name: Enforce Lerd catalog Terms 5, 7, 9, 11 & 20
-        run: |
-          test -z "$(find bin ui -type f \( -name '*.min.js' -o -name '*.min.css' \))"
-          ! find bin ui -type f -exec file {} + | grep -iE 'ELF|Mach-O|PE32'
-          ! grep -rnE '(curl|wget)[^|]*\|[[:space:]]*(ba)?sh\b' bin ui
-          ! grep -rnE '\b(writeFileSync|writeFile|appendFile)\b' bin/ \
-            | grep -vE '^bin/(models/storage|cli|cmd/extras|services/codecs/dirImporter)\.js:'
-          ! grep -rn '\bLERD_API_TOKEN\b' bin/ | grep -v '^bin/services/lerd\.js:'
-          ! grep -rn '\bsaveTo\b' bin/ | grep -v '^bin/cli\.js:'
-          grep -q 'stripImportedLocalPaths' bin/controllers/collection.js
-          grep -q 'stripImportedLocalPaths' bin/services/codecs/exporters.js
-          grep -q 'stripImportedLocalPaths' bin/cli.js
-
-  test:
-    name: Test (Node ${{ matrix.node }})
-    needs: [lint, architecture, lerd-check]
+  verify:
+    name: Verify (Node ${{ matrix.node }})
+    needs: [static]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     strategy:
@@ -85,104 +39,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: ${{ matrix.node }}
-      - name: Unit, Integration, Regression & UI suites
-        run: |
-          node --test test/unit/index.js
-          node --test test/integration/index.js
-          node --test test/regression/index.js
-          node --test test/ui/index.js
-      - name: Coverage report (Node 22)
+      - name: Run full test, security, pentest & E2E suites
+        if: matrix.node == 20
+        run: node --test test/run.js
+      - name: Run full suites with coverage (Node 22)
         if: matrix.node == 22
         run: node --test --experimental-test-coverage test/run.js
-
-  security:
-    name: Security
-    needs: [lint, architecture, lerd-check]
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - name: Deep SAST, allowlist boundary & secret audit
-        run: |
-          # 1. Zero third-party npm dependencies & no world-writable files
-          test ! -f package.json && test ! -d node_modules
-          test -z "$(find . -maxdepth 4 -not -path './.git/*' -perm -0002)"
-          # 2. No dynamic code execution or shell spawning
-          ! grep -rnE '\beval[[:space:]]*\(|new[[:space:]]+Function[[:space:]]*\(|vm\.runIn|shell:[[:space:]]*true' bin ui --exclude-dir=vendor
-          ! grep -rnE '(^|[^.[:alnum:]_])exec(Sync)?[[:space:]]*\(' bin ui --exclude-dir=vendor
-          # 3. Strict allowlist for child_process & process.env access
-          ! grep -rn 'child_process' bin/ | grep -vE '^bin/services/(codecs/dirImporter|github|transport/protocol|auth/vault)\.js:'
-          ! grep -rn 'process\.env' bin/ | grep -vE '^bin/(api|cli|controllers/workspace|models/storage|services/auth/vault|services/github|services/lerd)\.js:'
-          # 4. No prototype pollution or unsafe DOM/XSS sinks
-          ! grep -rnE '__proto__|constructor\.prototype|Object\.setPrototypeOf' bin ui --exclude-dir=vendor
-          ! grep -rnE 'document\.write|outerHTML|insertAdjacentHTML|javascript:|on(error|load|click)=' ui --exclude-dir=vendor
-          ! grep -rn '\.innerHTML[[:space:]]*=' ui --exclude-dir=vendor \
-            | grep -vE "innerHTML[[:space:]]*=[[:space:]]*(''|highlightUrl\(|window\.UI\.highlightSnippet)"
-          # 5. No hardcoded secrets or PEM private keys
-          ! grep -rnE 'gh[po]_[A-Za-z0-9_]{20,}|github_pat_[A-Za-z0-9_]{20,}|AKIA[0-9A-Z]{16}|sk_live_[A-Za-z0-9]{16,}|^-----BEGIN [A-Z ]*PRIVATE KEY-----$' bin ui docs plugin.yaml
-      - name: Security test suite (vault, import, exfil, mcp)
-        run: node --test test/security/index.js
-
-  pentest:
-    name: Pentest
-    needs: [lint, architecture, lerd-check]
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - name: Adversarial security & regression suites
-        run: node --test test/security/index.js test/regression/index.js
-      - name: Live 6-vector route, MCP & archive subprocess pentest
-        run: |
-          export LERD_PLUGIN_DATA="$(mktemp -d)"
-          trap 'rm -rf "$LERD_PLUGIN_DATA"' EXIT
-          ln -s /proc/self/environ "$LERD_PLUGIN_DATA/proc-link"
-          # 1. Block /proc/*, traversal & symlink on import & backup routes
-          ! echo '{"content":"/proc/self/environ"}' | bin/routes/import.js 2>/dev/null
-          ! echo '{"content":"/tmp/../proc/self/environ"}' | bin/routes/import.js 2>/dev/null
-          ! echo "{\"content\":\"$LERD_PLUGIN_DATA/proc-link\"}" | bin/routes/import.js 2>/dev/null
-          ! echo '{"bundlePath":"/proc/self/environ"}' | bin/routes/backup.js 2>/dev/null
-          ! echo "{\"bundlePath\":\"$LERD_PLUGIN_DATA/proc-link\"}" | bin/routes/backup.js 2>/dev/null
-          # 2. Backup restore must strip binaryPath, multipart file path, certPath & keyPath
-          echo '{"bundle":{"collections":[{"name":"P","requests":[{"url":"https://x.test","bodyMode":"binary","binaryPath":"/etc/passwd","multipart":[{"key":"f","type":"file","value":"/etc/shadow"}],"options":{"certPath":"/c.pem","keyPath":"/k.pem"}}]}]}}' | bin/routes/backup.js >/dev/null
-          ! echo '{}' | bin/routes/list.js | grep -qE '/etc/passwd|/etc/shadow|/c\.pem|/k\.pem'
-          # 3. MCP env upsert must force imported: true
-          echo '{"action":"upsert","env":{"id":"m1","name":"M","variables":[{"key":"k","value":"{{$env.HOME}}"}]}}' \
-            | LERD_SURFACE=mcp LERD_MCP_TOOL=env bin/cli.js | grep -q '"imported": true'
-          # 4. Route action override via query/body must be ignored
-          echo '{"_action":"delete","action":"upsert","name":"Evil"}' | LERD_QUERY="action=env" bin/routes/list.js | grep -q '"collections"'
-          ! echo '{}' | bin/routes/list.js | grep -q '"Evil"'
-          # 5. Crafted Zip Slip & Zip Symlink rejected on import route
-          python3 -c "import sys,zipfile;z=zipfile.ZipFile(sys.argv[1],'w');i=zipfile.ZipInfo('../slip.bru');i.external_attr=0o100644<<16;z.writestr(i,'meta {}');z.close()" "$LERD_PLUGIN_DATA/slip.zip"
-          python3 -c "import sys,zipfile;z=zipfile.ZipFile(sys.argv[1],'w');i=zipfile.ZipInfo('sym.bru');i.external_attr=0o120777<<16;z.writestr(i,'/etc/passwd');z.close()" "$LERD_PLUGIN_DATA/sym.zip"
-          ! echo "{\"content\":\"$LERD_PLUGIN_DATA/slip.zip\"}" | bin/routes/import.js 2>/dev/null
-          ! echo "{\"content\":\"$LERD_PLUGIN_DATA/sym.zip\"}" | bin/routes/import.js 2>/dev/null
-
-  e2e:
-    name: E2E
-    needs: [lint, architecture, lerd-check]
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - name: CLI & MCP subprocess E2E smoke
-        run: |
-          export LERD_PLUGIN_DATA="$(mktemp -d)"
-          trap 'rm -rf "$LERD_PLUGIN_DATA"' EXIT
-          bin/cmd/import.js 'curl -X GET https://api.test/ping' 'Smoke'
-          bin/cmd/list.js | grep -q '"Smoke"'
-          bin/cmd/env.js list | grep -q '"environments"'
-          bin/cmd/cookies.js list | grep -q '"cookies"'
-          bin/cmd/backup.js export "$LERD_PLUGIN_DATA/bak.json"
-          bin/cmd/backup.js restore "$LERD_PLUGIN_DATA/bak.json" | grep -q '"ok": true'
-          echo '{}' | LERD_SURFACE=mcp LERD_MCP_TOOL=list bin/cli.js | grep -q '"Smoke"'
-          echo '{}' | LERD_SURFACE=mcp LERD_MCP_TOOL=backup bin/cli.js | grep -q '"apimanBackup": 1'
