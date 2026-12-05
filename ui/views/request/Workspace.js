@@ -1,5 +1,5 @@
 window.UI.RequestWorkspace = function RequestWorkspace({
-  req, colName = '', breadcrumb = '', tab = 'body', res = null, vars = {}, busy = false, wordWrap = true, maximizedPane = '',
+  req, colName = '', breadcrumb = '', tab = 'body', res = null, prevRes = null, vars = {}, busy = false, wordWrap = true, maximizedPane = '',
   onChange, onTabChange, onSend, onSave, onSaveAs, onToggleMaximizeRequest, onToggleMaximizeResponse, onToggleWrap, onSampleRequest, onSaveExample, onDeleteExample, onLoadExample
 }) {
   const { el, Button, Pill, Input, UrlInput, Select, ResponseViewer, RequestMetaEditors, renderRequestBodyEditor } = window.UI;
@@ -52,7 +52,10 @@ window.UI.RequestWorkspace = function RequestWorkspace({
       spot: 'url',
       onInput: (e) => {
         const nextUrl = e.target.value;
-        onChange({ url: nextUrl, ...(req.protocol === 'http' && nextUrl.includes('?') ? { params: RequestMetaEditors.parseUrlQueryParams(nextUrl) } : {}) });
+        onChange({
+          url: nextUrl,
+          ...(req.protocol === 'http' ? { params: nextUrl.includes('?') ? RequestMetaEditors.parseUrlQueryParams(nextUrl) : [] } : {})
+        });
       },
       onKeyDown: (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); onSend(); } }
     }),
@@ -84,7 +87,7 @@ window.UI.RequestWorkspace = function RequestWorkspace({
   );
 
   const responsePane = ResponseViewer({
-    res, req, vars, busy, wordWrap, maximized: maximizedPane === 'response',
+    res, prevRes, req, vars, busy, wordWrap, maximized: maximizedPane === 'response',
     onToggleWrap, onToggleMaximize: onToggleMaximizeResponse, onSampleRequest, onSaveExample, onDeleteExample, onLoadExample
   });
 

@@ -8,8 +8,8 @@ Full-featured, zero-dependency local API IDE plugin for **Lerd** — supporting 
 
 - **8 Protocols**: `HTTP/REST`, `GraphQL` (query + variables), `WebSocket` (`ws://`/`wss://`), `gRPC` (`grpcurl`), `SSE` (Server-Sent Events), `JSON-RPC 2.0`, `MQTT`, and `Socket.IO`.
 - **15 Authentication Schemes**: `No Auth`, `Inherit from Collection`, `Bearer` (custom prefix), `Basic`, `API Key` (header/query), `OAuth 2.0` (+ Fetch Token), `Digest` (MD5/SHA-256 challenge-retry), `AWS SigV4` (S3/MinIO/RustFS/R2), `Azure Storage SharedKey`, `GCP Service Account` (RS256 JWT → OAuth2), `JWT Auto-Sign` (HS256/RS256/ES256), `OAuth 1.0a`, `Hawk`, `Akamai EdgeGrid`, and `CSRF Cookie → Header` (Sanctum/generic).
-- **URL Variable Highlighting & IntelliSense**: Color-coded parameters (`{{env}}` green, `{{$dynamic}}` purple, `{{unresolved}}` red, `:param`/`{param}` amber, `?query` blue) with `{{` / `Ctrl+Space` autocomplete for ENV, Dynamic, and Vault variables.
-- **Vault & Secret Providers** (usable in URL, Headers, Auth, Body, Params, and mTLS PEM/Key):
+- **URL Variable Highlighting & IntelliSense**: Color-coded parameters (`{{env}}` green, `{{$dynamic}}` purple, `{{unresolved}}` red, `:param`/`{param}` amber, `?query` blue) with `{{` / `Ctrl+Space` autocomplete for ENV and Dynamic variables.
+- **Vault & Secret Providers** (defined in local Environments, referenced in requests via `{{var}}`):
   - `{{$env.VAR}}` — OS / Lerd `env_provider` (Infisical, Doppler, 1Password, Vault tmpfs)
   - `{{$file./path/to/secret}}` — Local secret files (Podman/Docker/K8s/Vault Agent)
   - `{{$vault.secret/path#field}}` — HashiCorp Vault (`VAULT_ADDR` + `VAULT_TOKEN`)

@@ -30,7 +30,7 @@ function detectImportFormat(text) {
       }
     } catch { /* fall through */ }
   }
-  if (/^[A-Za-z_][A-Za-z0-9_]*=/.test(s)) return 'dotenv';
+  if (/^[A-Za-z_][A-Za-z0-9_]*=/m.test(s)) return 'dotenv';
   return 'postman';
 }
 

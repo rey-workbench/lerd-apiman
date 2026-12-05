@@ -23,10 +23,11 @@ function parsePostmanAuth(rawAuth) {
 function parsePostmanRequest(item) {
   const req = item.request;
   const urlObj = typeof req.url === 'string' ? { raw: req.url } : (req.url || {});
-  const url = urlObj.raw || '';
+  const rawUrl = urlObj.raw || '';
   const params = Array.isArray(urlObj.query)
     ? urlObj.query.map((q) => ({ key: String(q.key || ''), value: String(q.value ?? ''), enabled: q.disabled !== true }))
     : [];
+  const url = params.length ? rawUrl.split('?')[0] : rawUrl;
   const headersDisabled = {};
   for (const h of Array.isArray(req.header) ? req.header : []) {
     if (h && h.key && h.disabled === true) headersDisabled[String(h.key)] = String(h.value ?? '');

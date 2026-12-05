@@ -1,6 +1,7 @@
 window.UI.EnvModal = function EnvModal({ environments, activeEnvId, onSaveEnv, onDeleteEnv, onActivateEnv }) {
   const { el, Select, Input, Button, Dialog, KvEditor } = window.UI;
   const localEnvs = environments.map((e) => ({ id: e.id, name: e.name, variables: (e.variables || []).map((v) => ({ ...v })) }));
+  const dirtyIds = new Set();
   let selectedId = activeEnvId || (localEnvs[0] ? localEnvs[0].id : '');
   const wrap = el('div', { class: 'apiman-stack' });
 
@@ -42,7 +43,7 @@ window.UI.EnvModal = function EnvModal({ environments, activeEnvId, onSaveEnv, o
 
     if (activeEnv) {
       wrap.appendChild(el('div', { class: 'apiman-row' },
-        Input({ value: activeEnv.name, placeholder: 'Environment name', grow: true, onInput: (e) => { activeEnv.name = e.target.value; } }),
+        Input({ value: activeEnv.name, placeholder: 'Environment name', grow: true, onInput: (e) => { activeEnv.name = e.target.value; dirtyIds.add(activeEnv.id); } }),
         Button({
           icon: 'check',
           label: activeEnv.id === activeEnvId ? 'Active' : 'Set Active',
@@ -63,7 +64,7 @@ window.UI.EnvModal = function EnvModal({ environments, activeEnvId, onSaveEnv, o
         valuePlaceholder: 'Value',
         addLabel: 'Add Variable',
         allowSecret: true,
-        onChange: (nextRows) => { activeEnv.variables = nextRows; }
+        onChange: (nextRows) => { activeEnv.variables = nextRows; dirtyIds.add(activeEnv.id); }
       }));
     }
   };
@@ -79,8 +80,12 @@ window.UI.EnvModal = function EnvModal({ environments, activeEnvId, onSaveEnv, o
       icon: 'save',
       primary: true,
       onClick: async (dlg) => {
-        const target = localEnvs.find((e) => e.id === selectedId);
-        if (target) await onSaveEnv(target);
+        const toSave = new Set(dirtyIds);
+        if (selectedId) toSave.add(selectedId);
+        for (const id of toSave) {
+          const target = localEnvs.find((e) => e.id === id);
+          if (target) await onSaveEnv(target);
+        }
         dlg.close();
       }
     }]

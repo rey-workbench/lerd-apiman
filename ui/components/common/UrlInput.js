@@ -32,8 +32,11 @@
       return out;
     };
 
-    const highlightQueryPlain = (seg) => esc(seg).replace(/([?&])([^=&?#]+)(=)?/g, (_, sep, k, eq) =>
-      `<span class="apiman-var-sep">${sep}</span><span class="apiman-var is-query">${k}</span>${eq ? `<span class="apiman-var-sep">${eq}</span>` : ''}`
+    const highlightQueryPlain = (seg) => String(seg).replace(/([?&])([^=&?#]*)(=)?([^&?#]*)/g, (_, sep, k, eq, v) =>
+      `<span class="apiman-var-sep">${esc(sep)}</span>` +
+      (k ? `<span class="apiman-var is-query">${esc(k)}</span>` : '') +
+      (eq ? `<span class="apiman-var-sep">${esc(eq)}</span>` : '') +
+      (v ? esc(v) : '')
     );
 
     return renderPart(base, false) + (query ? renderPart(query, true) : '');

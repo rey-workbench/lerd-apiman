@@ -84,3 +84,52 @@ test('regression: nodeHttp caps oversized streaming responses at 4MB without OOM
     srv.close();
   }
 });
+
+test('regression: P0/P1/P2 fixes (MCP save, corrupt storage, delete guard, insecure default, query dedupe, cookies, Akamai)', async () => {
+  const { sanitizeMcpArgs } = require('../../bin/cli');
+  const { normalizeRequest } = require('../../bin/models/requestSchema');
+  const { prepareHttpRequest } = require('../../bin/services/transport/http');
+  const { signAkamaiEdgeGrid } = require('../../bin/services/auth/cloud');
+  const { storeCookiesFromResponse, getCookieHeaderForUrl } = require('../../bin/models/cookie');
+  const { readJson } = require('../../bin/models/storage');
+
+  // 1. MCP save strips local paths
+  const savedArgs = sanitizeMcpArgs('save', { request: { url: 'https://a.test', binaryPath: '/etc/passwd', options: { certPath: '/c.pem', keyPath: '/k.pem' }, multipart: [{ key: 'f', type: 'file', value: '/etc/shadow' }] } });
+  assert.deepEqual([savedArgs.request.binaryPath, savedArgs.request.options.certPath, savedArgs.request.multipart[0].value], ['', undefined, '']);
+
+  // 2. Public URL defaults insecure: false; .test defaults insecure: true
+  assert.equal(normalizeRequest({ url: 'https://api.stripe.com/v1/charges' }).options.insecure, false);
+  assert.equal(normalizeRequest({ url: 'https://demo.test/api' }).options.insecure, true);
+
+  // 3. Query params are not duplicated in prepareHttpRequest
+  const prep = prepareHttpRequest({ url: 'https://api.test/items?page=1', params: [{ key: 'page', value: '1', enabled: true }, { key: 'limit', value: '10', enabled: true }] });
+  assert.equal(prep.url, 'https://api.test/items?page=1&limit=10');
+
+  // 4. Akamai EdgeGrid timestamp preserves colons in HH:mm:ss
+  const akHeaders = {};
+  signAkamaiEdgeGrid({ method: 'GET', url: 'https://akab.luna.akamaiapis.net/test', headers: akHeaders, body: '', auth: { clientToken: 'c', accessToken: 'a', clientSecret: 's' } });
+  assert.match(akHeaders.Authorization, /timestamp=\d{8}T\d{2}:\d{2}:\d{2}\+0000;/);
+
+  await withTmpData('apiman-reg-all-', async (tmp) => {
+    // 5. Corrupt storage backs up and throws instead of wiping
+    const colFile = path.join(tmp, 'collections.json');
+    fs.writeFileSync(colFile, '{bad json');
+    assert.throws(() => readJson('collections.json', { collections: [] }), /Failed to read collections\.json/);
+    assert.ok(fs.readdirSync(tmp).some((f) => f.startsWith('collections.json.corrupt.')));
+    fs.unlinkSync(colFile);
+
+    // 6. handleDelete throws when target=request & requestId is empty
+    const col = await dispatch('save', { body: { mode: 'collection', name: 'KeepMe' } });
+    await assert.rejects(() => dispatch('delete', { body: { target: 'request', collectionId: col.collection.id, requestId: '' } }), /requestId is required/);
+    assert.equal((await dispatch('list')).collections.length, 1);
+
+    // 7. Cookie Jar enforces Secure, Max-Age=0, and path boundary
+    storeCookiesFromResponse('https://app.test/admin', [
+      { name: 'sid', value: '1', attrs: 'Path=/admin; Secure' },
+      { name: 'dead', value: 'x', attrs: 'Path=/; Max-Age=0' }
+    ]);
+    assert.equal(getCookieHeaderForUrl('http://app.test/admin'), '');
+    assert.equal(getCookieHeaderForUrl('https://app.test/admin-public'), '');
+    assert.equal(getCookieHeaderForUrl('https://app.test/admin/users'), 'sid=1');
+  });
+});

@@ -1,6 +1,6 @@
 'use strict';
 
-const { normalizeRequest } = require('../models/requestSchema');
+const { normalizeRequest, isLocalTlsUrl } = require('../models/requestSchema');
 const { applyVariables } = require('../models/workspace');
 const { listCollections } = require('../models/collection');
 const { saveExample } = require('../models/request');
@@ -46,8 +46,16 @@ async function runRequest(payload) {
     if (jarHdr) resolvedReq.headers.Cookie = jarHdr;
   }
   const res = await executeRequest(resolvedReq);
-  if (resolvedReq.options.useCookies && res.cookies && res.cookies.length && resolvedReq.url.startsWith('http')) {
-    storeCookiesFromResponse(resolvedReq.url, res.cookies);
+  if (resolvedReq.options.useCookies) {
+    for (const hop of res.cookieHops || []) {
+      if (hop.cookies && hop.cookies.length && String(hop.url || '').startsWith('http')) {
+        storeCookiesFromResponse(hop.url, hop.cookies);
+      }
+    }
+    const finalTarget = res.finalUrl || resolvedReq.url;
+    if (res.cookies && res.cookies.length && String(finalTarget).startsWith('http')) {
+      storeCookiesFromResponse(finalTarget, res.cookies);
+    }
   }
   const assertions = runAssertions(templateReq.assertions, res);
   const extracted = templateReq.extracts && templateReq.extracts.length
@@ -81,7 +89,7 @@ function handlePrefs(payload = {}) { return savePrefs(payload); }
 
 async function handleAuthFetch(payload = {}) {
   const auth = payload.auth || payload;
-  const insecure = payload.insecure !== false;
+  const insecure = payload.insecure !== undefined ? Boolean(payload.insecure) : isLocalTlsUrl(auth.tokenUrl || '');
   const execFn = (u, i) => executeNodeHttp(u, i, { timeoutMs: 20000, followRedirects: true, insecure });
   if (auth.type === 'gcp') return fetchGcpToken(auth, execFn);
   return fetchOAuth2Token(auth, execFn);

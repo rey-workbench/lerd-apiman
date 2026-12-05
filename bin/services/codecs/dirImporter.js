@@ -3,7 +3,7 @@
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { execFileSync } = require('node:child_process');
+const zlib = require('node:zlib');
 const { normalizeCollection } = require('../../models/tree');
 const { parseBru } = require('./bru/parser');
 const { parseCurl } = require('./curl/parser');
@@ -68,10 +68,59 @@ function importDirectory(dirPath, { name, fallbackName, site = '' } = {}) {
   return normalizeCollection({ name: colName, site, source: `dir:${path.basename(realRoot)}`, folders: tree.folders, requests: tree.requests });
 }
 
-const PY_UNZIP = "import os,sys,zipfile;z=zipfile.ZipFile(sys.argv[1]);d=os.path.realpath(sys.argv[2]);ns=z.infolist();t=0\nif len(ns)>500: raise SystemExit('Zip has too many entries')\nfor i in ns:\n if (i.external_attr>>16)&0o170000==0o120000 or i.filename.startswith('/') or '..' in i.filename.split('/'): raise SystemExit('Unsafe zip entry')\n t+=i.file_size\n if t>20*1024*1024: raise SystemExit('Zip exceeds 20MB limit')\n p=os.path.realpath(os.path.join(d,i.filename))\n if p!=d and not p.startswith(d+os.sep): raise SystemExit('Zip slip')\n if not i.is_dir(): os.makedirs(os.path.dirname(p),exist_ok=True); open(p,'wb').write(z.read(i))";
+function findEocd(buf) {
+  for (let i = buf.length - 22; i >= Math.max(0, buf.length - 65557); i--) {
+    if (buf.readUInt32LE(i) === 0x06054b50) return i;
+  }
+  throw new Error('Invalid zip archive (missing EOCD)');
+}
 
 function extractZip(zipFile, destDir) {
-  execFileSync('python3', ['-c', PY_UNZIP, zipFile, destDir], { stdio: 'pipe' });
+  const buf = fs.readFileSync(zipFile);
+  const realDest = fs.realpathSync(destDir);
+  const eocd = findEocd(buf);
+  const totalEntries = buf.readUInt16LE(eocd + 10);
+  if (totalEntries > 500) throw new Error('Zip has too many entries');
+  let cdOff = buf.readUInt32LE(eocd + 16);
+  let totalOut = 0;
+  const maxOut = 20 * 1024 * 1024;
+  for (let idx = 0; idx < totalEntries; idx++) {
+    if (buf.readUInt32LE(cdOff) !== 0x02014b50) throw new Error('Invalid zip central directory');
+    const method = buf.readUInt16LE(cdOff + 10);
+    const compSize = buf.readUInt32LE(cdOff + 20);
+    const nameLen = buf.readUInt16LE(cdOff + 28);
+    const extraLen = buf.readUInt16LE(cdOff + 30);
+    const commentLen = buf.readUInt16LE(cdOff + 32);
+    const extAttr = buf.readUInt32LE(cdOff + 38);
+    const localOff = buf.readUInt32LE(cdOff + 42);
+    const rawName = buf.toString('utf8', cdOff + 46, cdOff + 46 + nameLen);
+    cdOff += 46 + nameLen + extraLen + commentLen;
+    if (((extAttr >>> 16) & 0o170000) === 0o120000 || rawName.startsWith('/') || rawName.includes('\\') || rawName.split('/').includes('..')) {
+      throw new Error('Unsafe zip entry');
+    }
+    const target = path.resolve(realDest, rawName);
+    if (target !== realDest && !target.startsWith(realDest + path.sep)) throw new Error('Zip slip');
+    if (rawName.endsWith('/')) { fs.mkdirSync(target, { recursive: true }); continue; }
+    if (buf.readUInt32LE(localOff) !== 0x04034b50) throw new Error('Invalid zip local header');
+    const lNameLen = buf.readUInt16LE(localOff + 26);
+    const lExtraLen = buf.readUInt16LE(localOff + 28);
+    const dataStart = localOff + 30 + lNameLen + lExtraLen;
+    const compBuf = buf.subarray(dataStart, dataStart + compSize);
+    const remaining = maxOut - totalOut;
+    let outBuf;
+    if (method === 0) {
+      if (compBuf.length > remaining) throw new Error('Zip exceeds 20MB limit');
+      outBuf = compBuf;
+    } else if (method === 8) {
+      outBuf = zlib.inflateRawSync(compBuf, { maxOutputLength: remaining });
+    } else {
+      throw new Error(`Unsupported zip compression method: ${method}`);
+    }
+    totalOut += outBuf.length;
+    if (totalOut > maxOut) throw new Error('Zip exceeds 20MB limit');
+    fs.mkdirSync(path.dirname(target), { recursive: true });
+    fs.writeFileSync(target, outBuf);
+  }
 }
 
 function importZip({ zipPath, zipBase64, fileName, name, site = '' }) {

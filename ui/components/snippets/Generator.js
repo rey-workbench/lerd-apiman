@@ -4,16 +4,39 @@
   const { interpolate } = window.UI;
 
   function resolveUrl(req, vars) {
-    let url = interpolate(req.url || 'https://example.test', vars);
-    const extras = [];
-    for (const p of req.params || []) {
-      if (p.enabled !== false && p.key) extras.push(`${encodeURIComponent(interpolate(p.key, vars))}=${encodeURIComponent(interpolate(p.value, vars))}`);
+    const raw = interpolate(req.url || 'https://example.test', vars);
+    let url = raw;
+    try {
+      const parsed = new URL(raw);
+      const existing = new Map();
+      for (const [k, v] of parsed.searchParams.entries()) {
+        const key = `${k}\0${v}`;
+        existing.set(key, (existing.get(key) || 0) + 1);
+      }
+      for (const p of req.params || []) {
+        if (p.enabled === false || !p.key) continue;
+        const k = interpolate(p.key, vars);
+        const v = interpolate(p.value, vars);
+        const key = `${k}\0${v}`;
+        const c = existing.get(key) || 0;
+        if (c > 0) existing.set(key, c - 1);
+        else parsed.searchParams.append(k, v);
+      }
+      if (req.auth && req.auth.type === 'apikey' && req.auth.in === 'query' && req.auth.key) {
+        parsed.searchParams.set(interpolate(req.auth.key, vars), interpolate(req.auth.value, vars));
+      }
+      return parsed.toString();
+    } catch {
+      const extras = [];
+      for (const p of req.params || []) {
+        if (p.enabled !== false && p.key) extras.push(`${encodeURIComponent(interpolate(p.key, vars))}=${encodeURIComponent(interpolate(p.value, vars))}`);
+      }
+      if (req.auth && req.auth.type === 'apikey' && req.auth.in === 'query' && req.auth.key) {
+        extras.push(`${encodeURIComponent(interpolate(req.auth.key, vars))}=${encodeURIComponent(interpolate(req.auth.value, vars))}`);
+      }
+      if (extras.length) url += (url.includes('?') ? '&' : '?') + extras.join('&');
+      return url;
     }
-    if (req.auth && req.auth.type === 'apikey' && req.auth.in === 'query' && req.auth.key) {
-      extras.push(`${encodeURIComponent(interpolate(req.auth.key, vars))}=${encodeURIComponent(interpolate(req.auth.value, vars))}`);
-    }
-    if (extras.length) url += (url.includes('?') ? '&' : '?') + extras.join('&');
-    return url;
   }
 
   function resolveHeadersAndBody(req, vars) {
@@ -23,7 +46,13 @@
     const hasAuth = Object.keys(headers).some((k) => k.toLowerCase() === 'authorization');
     const hasCt = Object.keys(headers).some((k) => k.toLowerCase() === 'content-type');
     if ((auth.type === 'bearer' || auth.type === 'oauth2') && auth.token && !hasAuth) headers.Authorization = `${auth.prefix || 'Bearer'} ${interpolate(auth.token, vars)}`;
-    else if (auth.type === 'basic' && (auth.username || auth.password) && !hasAuth) headers.Authorization = `Basic ${btoa(`${interpolate(auth.username, vars)}:${interpolate(auth.password, vars)}`)}`;
+    else if (auth.type === 'basic' && (auth.username || auth.password) && !hasAuth) {
+      const creds = `${interpolate(auth.username, vars)}:${interpolate(auth.password, vars)}`;
+      const b64 = typeof TextEncoder === 'function'
+        ? btoa(String.fromCharCode(...new TextEncoder().encode(creds)))
+        : btoa(unescape(encodeURIComponent(creds)));
+      headers.Authorization = `Basic ${b64}`;
+    }
     else if (auth.type === 'apikey' && auth.in !== 'query' && auth.key) headers[interpolate(auth.key, vars)] = interpolate(auth.value, vars);
 
     const method = req.protocol === 'graphql' ? 'POST' : (req.method || 'GET');
@@ -56,7 +85,7 @@
     const { method, headers, body } = resolveHeadersAndBody(req, vars);
 
     if (lang === 'curl') {
-      const parts = [`curl -X ${method} ${shQuote(url)}`];
+      const parts = [`curl -X ${shQuote(method)} ${shQuote(url)}`];
       if (req.options && req.options.insecure) parts.push('-k');
       for (const [k, v] of Object.entries(headers)) parts.push(`-H ${shQuote(`${k}: ${v}`)}`);
       if (body) parts.push(`--data-raw ${shQuote(body)}`);
@@ -83,7 +112,8 @@
       let parsed = null;
       try { parsed = JSON.parse(body); } catch { /* raw */ }
       if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
-        chain += `${join}${m}(${phpQuote(url)}, [\n${Object.entries(parsed).map(([k, v]) => `    ${phpQuote(k)} => ${phpQuote(typeof v === 'string' ? v : JSON.stringify(v))}`).join(',\n')}\n])`;
+        const phpVal = (v) => (typeof v === 'number' || typeof v === 'boolean' ? String(v) : v === null ? 'null' : phpQuote(typeof v === 'string' ? v : JSON.stringify(v)));
+        chain += `${join}${m}(${phpQuote(url)}, [\n${Object.entries(parsed).map(([k, v]) => `    ${phpQuote(k)} => ${phpVal(v)}`).join(',\n')}\n])`;
       } else {
         chain += `${join}withBody(${phpQuote(body)}, ${phpQuote(headers['Content-Type'] || 'application/json')})->${m}(${phpQuote(url)})`;
       }

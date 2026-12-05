@@ -1,6 +1,6 @@
 (() => {
   window.UI.ResponseViewer = function ResponseViewer({
-    res, req, vars = {}, busy = false, wordWrap = true, maximized = false, onToggleWrap, onToggleMaximize, onSampleRequest, onSaveExample, onDeleteExample, onLoadExample
+    res, prevRes = null, req, vars = {}, busy = false, wordWrap = true, maximized = false, onToggleWrap, onToggleMaximize, onSampleRequest, onSaveExample, onDeleteExample, onLoadExample
   }) {
     const { el, Pill, Alert, Button, CodeSnippets, copyText, downloadFile, formatBytes, renderResponseTabBody, ResponseExtras } = window.UI;
     let activeTab = 'body';
@@ -16,8 +16,9 @@
 
       const headerEntries = res && res.headers ? Object.entries(res.headers) : [];
       const cookies = res && Array.isArray(res.cookies) ? res.cookies : [];
-      const hasBody = res && !res.error;
-      const tone = !res || res.error ? 'bad' : (res.status >= 200 && res.status < 300 ? 'ok' : res.status >= 400 ? 'bad' : 'warn');
+      const hasError = Boolean(res && res.error !== undefined && res.error !== null);
+      const hasBody = Boolean(res && !hasError);
+      const tone = !res || hasError ? 'bad' : (res.status >= 200 && res.status < 300 ? 'ok' : res.status >= 400 ? 'bad' : 'warn');
 
       card.appendChild(el('div', { class: 'apiman-pane-head' },
         el('div', { class: 'apiman-row apiman-nowrap' },
@@ -45,8 +46,8 @@
         card.appendChild(el('div', { class: 'apiman-skeleton-wrap' }, ['w-40', 'w-85', 'w-70', 'w-90'].map((w) => el('div', { class: `apiman-skeleton ${w}` }))));
         return;
       }
-      if (res && res.error) {
-        card.appendChild(el('div', { class: 'apiman-pane-body' }, Alert({ message: res.error, tone: 'bad', title: 'REQUEST FAILED' })));
+      if (hasError) {
+        card.appendChild(el('div', { class: 'apiman-pane-body' }, Alert({ message: res.error || 'Request failed', tone: 'bad', title: 'REQUEST FAILED' })));
         return;
       }
 
@@ -79,9 +80,14 @@
       }
 
       renderResponseTabBody({
-        card, res, activeTab, bodyMode, search, jpQuery, wordWrap,
+        card, res, prevRes, activeTab, bodyMode, search, jpQuery, wordWrap,
         onBodyMode: (m) => { bodyMode = m; render(); },
-        onJpQuery: (q) => { jpQuery = q; render(); },
+        onJpQuery: (q, pos) => {
+          jpQuery = q;
+          render();
+          const inp = card.querySelector('.apiman-jp-input');
+          if (inp) { inp.focus(); try { inp.setSelectionRange(pos, pos); } catch { /* ignore */ } }
+        },
         onSearch: (val, pos) => {
           search = val;
           render();

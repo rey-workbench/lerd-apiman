@@ -17,7 +17,8 @@ async function runExtraCli(cmd, rest, site) {
     return true;
   }
   if (cmd === 'export') {
-    const [colArg, format = 'postman'] = rest;
+    const colArg = rest[0];
+    const format = rest[1] && !rest[1].startsWith('--') ? rest[1] : 'postman';
     if (!colArg) throw new Error('Usage: lerd apiman:export <collection> [postman|openapi|markdown|bru|curl] [--out <file>]');
     const col = listCollections(site).find((c) => c.id === colArg || c.name === colArg);
     if (!col) throw new Error(`Collection not found: ${colArg}`);

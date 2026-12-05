@@ -6,7 +6,10 @@ const { listCollections } = require('../models/collection');
 function collectMockRoutes(node, out = []) {
   for (const r of node.requests || []) {
     try {
-      const p = new URL(r.url.replace(/\{\{[^}]+\}\}/g, 'http://mock.local')).pathname;
+      const normalized = String(r.url || '')
+        .replace(/^\{\{[^}]+\}\}/, 'http://mock.local')
+        .replace(/\{\{([^}]+)\}\}/g, ':$1');
+      const p = new URL(normalized, 'http://mock.local').pathname;
       const ex = r.examples && r.examples[0];
       out.push({ method: (r.method || 'GET').toUpperCase(), path: p || '/', status: (ex && ex.status) || 200, contentType: (ex && ex.contentType) || 'application/json', body: ex ? ex.body : (r.body || JSON.stringify({ mock: true, name: r.name })) });
     } catch { /* ignore */ }
@@ -30,7 +33,10 @@ function startMockServer({ collectionId, port = 4010, site = '' }) {
     res.writeHead(hit.status, { 'Content-Type': hit.contentType || 'application/json' });
     res.end(hit.body);
   });
-  return new Promise((resolve) => server.listen(Number(port) || 4010, '127.0.0.1', () => resolve({ server, port: server.address().port, routes: routes.length })));
+  return new Promise((resolve, reject) => {
+    server.once('error', reject);
+    server.listen(Number(port) || 4010, '127.0.0.1', () => resolve({ server, port: server.address().port, routes: routes.length }));
+  });
 }
 
 module.exports = { collectMockRoutes, startMockServer };

@@ -19,9 +19,11 @@ const { resolveLocalFile, detectImportFormat, fetchAutoUrl, stripImportedLocalPa
 const { importDirectory, importZip } = require('../services/codecs/dirImporter');
 const { upsertEnvironment } = require('../models/env');
 
+const { isProcPath } = require('../services/auth/vault');
+
 function handleSave(payload = {}) {
-  const { mode, site = '', collectionId, collectionName, parentFolderId, folderId, name, requestId, request } = payload;
-  if (mode === 'collection') return { collection: upsertCollectionMeta({ id: collectionId, name: name || collectionName, site }) };
+  const { mode, site = '', collectionId, collectionName, parentFolderId, folderId, name, requestId, request, auth } = payload;
+  if (mode === 'collection') return { collection: upsertCollectionMeta({ id: collectionId, name: name || collectionName, site, auth }) };
   if (mode === 'folder') return upsertFolder({ collectionId, parentFolderId, folderId, name });
   if (mode === 'duplicate') return duplicateRequest({ collectionId, requestId });
   if (mode === 'example') return saveExample(payload);
@@ -30,20 +32,27 @@ function handleSave(payload = {}) {
 function handleDelete({ target, site = '', collectionId, folderId, requestId, exampleId } = {}) {
   if (target === 'history') return { history: clearHistory(site) };
   if (target === 'example') return deleteExample({ collectionId, requestId, exampleId });
-  return { collections: deleteItem({ collectionId, folderId, requestId }) };
+  if (target === 'request' && !requestId) throw new Error('requestId is required to delete a request');
+  if (target === 'folder' && !folderId) throw new Error('folderId is required to delete a folder');
+  if (target === 'collection' && !collectionId) throw new Error('collectionId is required to delete a collection');
+  return { collections: deleteItem({ target, collectionId, folderId, requestId }) };
 }
 
-async function handleImport({ format = 'auto', content = '', zipBase64 = '', fileName = '', name, site = '' }) {
+async function handleImport({ format = 'auto', content = '', zipBase64 = '', fileName = '', name, site = '', fromMcp = false }) {
   const fs = require('node:fs');
   if (zipBase64) return upsertCollection(stripImportedLocalPaths(importZip({ zipBase64, fileName, name, site })));
   if (!content) throw new Error('content is required');
   const trimmedIn = String(content).trim();
-  if (!trimmedIn.includes('\n') && fs.existsSync(trimmedIn)) {
-    const st = fs.statSync(trimmedIn);
-    if (st.isDirectory()) return upsertCollection(stripImportedLocalPaths(importDirectory(trimmedIn, { name, site })));
-    if (st.isFile() && /\.zip$/i.test(trimmedIn)) return upsertCollection(stripImportedLocalPaths(importZip({ zipPath: trimmedIn, name, site })));
+  if (!trimmedIn.includes('\n') && !/^https?:\/\//i.test(trimmedIn)) {
+    if (isProcPath(trimmedIn)) throw new Error('Reading /proc/* is forbidden');
+    if (fs.existsSync(trimmedIn)) {
+      if (fromMcp) throw new Error('Local filesystem import is forbidden over MCP');
+      const st = fs.statSync(trimmedIn);
+      if (st.isDirectory()) return upsertCollection(stripImportedLocalPaths(importDirectory(trimmedIn, { name, site })));
+      if (st.isFile() && /\.zip$/i.test(trimmedIn)) return upsertCollection(stripImportedLocalPaths(importZip({ zipPath: trimmedIn, name, site })));
+    }
   }
-  let raw = resolveLocalFile(content) ?? content;
+  let raw = fromMcp ? content : (resolveLocalFile(content) ?? content);
   let fmt = format || 'auto';
   const trimmed = String(raw).trim();
   if (/^https?:\/\//i.test(trimmed) && fmt !== 'openapi_url' && fmt !== 'postman_url') {

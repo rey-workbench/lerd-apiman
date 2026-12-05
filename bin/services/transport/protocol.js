@@ -14,12 +14,12 @@ function executeWebSocket(req, timeoutMs = 4000) {
   return new Promise((resolve, reject) => {
     const messages = [];
     const ws = new WebSocket(parsed.toString());
-    const finish = (statusText) => {
+    const finish = (statusText, ok = true, status = 101) => {
       clearTimeout(timer);
       try { ws.close(); } catch { /* ignore */ }
-      resolve({ ok: true, status: 101, statusText, durationMs: Math.round(performance.now() - start), headers: {}, cookies: [], contentType: 'text/plain', ...formatBody(messages.join('\n') || '(connected, no message received)') });
+      resolve({ ok, status, statusText, durationMs: Math.round(performance.now() - start), headers: {}, cookies: [], contentType: 'text/plain', ...formatBody(messages.join('\n') || '(connected, no message received)') });
     };
-    const timer = setTimeout(() => finish('WebSocket Timeout'), Math.min(timeoutMs, 10000));
+    const timer = setTimeout(() => finish('WebSocket Timeout', false, 0), Math.min(timeoutMs, 10000));
     ws.addEventListener('open', () => { if (req.body) ws.send(req.body); else finish('Connected'); });
     ws.addEventListener('message', (ev) => { messages.push(typeof ev.data === 'string' ? ev.data : String(ev.data)); finish('Message Received'); });
     ws.addEventListener('error', () => { clearTimeout(timer); reject(new Error('WebSocket connection failed')); });
@@ -46,7 +46,7 @@ function executeGrpc(req, timeoutMs) {
   const args = buildGrpcArgs(req);
   const start = performance.now();
   return new Promise((resolve, reject) => {
-    execFile('grpcurl', args, { timeout: timeoutMs, maxBuffer: 4 * 1024 * 1024 }, (err, stdout, stderr) => {
+    execFile('grpcurl', args, { timeout: timeoutMs, maxBuffer: 4 * 1024 * 1024, stdio: ['ignore', 'pipe', 'pipe'] }, (err, stdout, stderr) => {
       if (err && err.code === 'ENOENT') return reject(new Error('grpcurl not found in PATH; install grpcurl for gRPC support'));
       if (err) return reject(new Error((stderr || err.message).trim()));
       resolve({
@@ -72,7 +72,8 @@ async function executeRequest(rawReq, { timeoutMs } = {}) {
   if (req.protocol === 'mqtt') return executeMqtt(req, effectiveTimeout);
   if (req.protocol === 'socketio') return executeSocketIo(req, effectiveTimeout);
   if (req.protocol === 'jsonrpc') {
-    const rpcBody = JSON.stringify({ jsonrpc: '2.0', method: req.query || 'ping', params: req.body ? JSON.parse(req.body) : [], id: 1 });
+    const rawBody = req.body && req.body.trim() ? JSON.parse(req.body) : [];
+    const rpcBody = JSON.stringify({ jsonrpc: '2.0', method: req.query || 'ping', params: rawBody, id: 1 });
     return executeHttp({ ...req, protocol: 'http', method: 'POST', bodyMode: 'json', body: rpcBody }, effectiveTimeout);
   }
   return executeHttp(req, effectiveTimeout);

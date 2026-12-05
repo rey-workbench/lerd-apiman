@@ -33,15 +33,29 @@ function normalizeKvRows(rows) {
   }, []);
 }
 
-function normalizeOptions(raw = {}) {
+function isLocalTlsUrl(urlStr) {
+  const raw = String(urlStr || '').trim();
+  if (!raw || raw.startsWith('{{')) return true;
+  try {
+    const host = new URL(raw).hostname.toLowerCase();
+    return host === 'localhost' || host === '127.0.0.1' || host === '::1' || host === '[::1]'
+      || host.endsWith('.test') || host.endsWith('.localhost');
+  } catch {
+    return false;
+  }
+}
+
+function normalizeOptions(raw = {}, url = '') {
   const s = raw && typeof raw === 'object' ? raw : {};
   return {
     timeoutMs: clamp(s.timeoutMs, 1000, 120000, 30000),
     followRedirects: s.followRedirects !== false,
-    insecure: s.insecure !== false,
+    insecure: s.insecure !== undefined ? Boolean(s.insecure) : isLocalTlsUrl(url),
     useCookies: s.useCookies !== false,
     ...(s.certPath ? { certPath: String(s.certPath) } : {}),
-    ...(s.keyPath ? { keyPath: String(s.keyPath) } : {})
+    ...(s.keyPath ? { keyPath: String(s.keyPath) } : {}),
+    ...(s.cert ? { cert: s.cert } : {}),
+    ...(s.key ? { key: s.key } : {})
   };
 }
 
@@ -90,8 +104,8 @@ function normalizeRequest(raw = {}) {
     extracts: Array.isArray(raw.extracts) ? raw.extracts : [],
     notes: String(raw.notes || ''),
     examples: Array.isArray(raw.examples) ? raw.examples.slice(0, 10) : [],
-    options: normalizeOptions(raw.options)
+    options: normalizeOptions(raw.options, String(raw.url || ''))
   };
 }
 
-module.exports = { METHODS, PROTOCOLS, uid, clamp, inferBodyMode, normalizeRequest };
+module.exports = { METHODS, PROTOCOLS, uid, clamp, inferBodyMode, isLocalTlsUrl, normalizeRequest };

@@ -57,7 +57,8 @@ window.UI.KvEditor = function KvEditor({
         el('input', { type: 'checkbox', checked: row.enabled, title: row.enabled ? 'Disable row' : 'Enable row', onChange: (e) => { row.enabled = e.target.checked; emit(); render(); } }),
         keyInp,
         Input({ type: allowSecret && row.secret && !row.reveal ? 'password' : 'text', placeholder: valuePlaceholder, value: row.value, mono: true, onInput: (e) => { row.value = e.target.value; emit(); } }),
-        allowSecret ? Button({ icon: row.secret ? 'lock' : 'eye', variant: 'ghost', size: 'xs', active: row.secret, title: row.secret ? 'Secret (click to make plain)' : 'Mark as secret', onClick: () => { row.secret = !row.secret; row.reveal = !row.secret; emit(); render(); } }) : null,
+        allowSecret ? Button({ icon: row.secret ? 'lock' : 'eye', variant: 'ghost', size: 'xs', active: row.secret, title: row.secret ? 'Mark as plain' : 'Mark as secret', onClick: () => { row.secret = !row.secret; if (!row.secret) row.reveal = false; emit(); render(); } }) : null,
+        allowSecret && row.secret ? Button({ icon: 'eye', variant: 'ghost', size: 'xs', active: row.reveal, title: row.reveal ? 'Hide value' : 'Reveal value', onClick: () => { row.reveal = !row.reveal; render(); } }) : null,
         Button({ icon: 'close', variant: 'ghost', size: 'xs', title: 'Remove row', onClick: () => { rows.splice(i, 1); if (!rows.length) rows.push(mkRow()); emit(); render(); } })
       ));
     });

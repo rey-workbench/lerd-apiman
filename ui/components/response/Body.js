@@ -46,9 +46,10 @@
     }
 
     const ct = String(res.contentType || '').toLowerCase();
-    if (res.isBinary && res.base64Body && /^image\//.test(ct)) {
+    const imgMime = ct.split(';')[0].trim();
+    if (res.isBinary && res.base64Body && /^image\/(png|jpeg|jpg|gif|webp|avif|bmp|x-icon)$/.test(imgMime)) {
       card.appendChild(el('div', { class: 'apiman-scroll-area apiman-res-scroll' },
-        el('img', { src: `data:${ct.split(';')[0]};base64,${res.base64Body}`, alt: 'Response image', style: { maxWidth: '100%', borderRadius: '6px' } })
+        el('img', { src: `data:${imgMime};base64,${res.base64Body}`, alt: 'Response image', style: { maxWidth: '100%', borderRadius: '6px' } })
       ));
       return;
     }
@@ -73,7 +74,7 @@
         el('button', { type: 'button', class: `apiman-seg-btn${bodyMode === 'raw' ? ' is-active' : ''}`, onClick: () => onBodyMode('raw') }, 'Raw')
       ) : Pill({ text: (res.contentType || 'text').split(';')[0], mono: true }),
       res.truncated ? Pill({ text: 'Truncated >1MB', tone: 'warn', mono: true }) : null,
-      res.isJson ? Input({ value: jpQuery, placeholder: 'JSONPath ($.data[0])', mono: true, onInput: (e) => onJpQuery && onJpQuery(e.target.value) }) : null,
+      res.isJson ? Input({ value: jpQuery, className: 'apiman-jp-input', placeholder: 'JSONPath ($.data[0])', mono: true, onInput: (e) => onJpQuery && onJpQuery(e.target.value, e.target.selectionStart) }) : null,
       el('div', { class: 'apiman-search-inline apiman-grow' },
         Input({
           value: search,
@@ -87,7 +88,8 @@
     ));
     if (assertBar) card.appendChild(el('div', { class: 'apiman-pane-section' }, assertBar));
     if (isHtml && bodyMode === 'pretty') {
-      card.appendChild(el('iframe', { sandbox: '', srcdoc: res.body || '', style: { width: '100%', flex: '1 1 auto', border: '0', background: '#fff' } }));
+      const csp = `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:;">`;
+      card.appendChild(el('iframe', { sandbox: '', referrerpolicy: 'no-referrer', srcdoc: csp + (res.body || ''), style: { width: '100%', flex: '1 1 auto', border: '0', background: '#fff' } }));
     } else {
       card.appendChild(el('div', { class: 'apiman-scroll-area apiman-res-scroll' }, pre));
     }

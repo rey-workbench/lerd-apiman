@@ -43,14 +43,23 @@ function setActiveEnvironment(id) {
   return state;
 }
 
-function resolveEnvVars({ envId, site = '', domain = '' } = {}) {
+function buildBaseUrl(domain) {
+  const d = String(domain || '').trim();
+  if (!d) return '';
+  if (/^https?:\/\//i.test(d)) return d;
+  const host = d.split(':')[0].toLowerCase();
+  const scheme = (host === 'localhost' || host.endsWith('.localhost') || host === '127.0.0.1') ? 'http' : 'https';
+  return `${scheme}://${d}`;
+}
+
+function resolveEnvVars({ envId, site = '', domain = '' } = {}, preloaded) {
   const vars = {};
   if (site) vars.site = site;
   if (domain) {
     vars.domain = domain;
-    vars.base_url = `https://${domain}`;
+    vars.base_url = buildBaseUrl(domain);
   }
-  const { activeEnvId, environments } = loadEnvironments();
+  const { activeEnvId, environments } = preloaded || loadEnvironments();
   const targetId = envId !== undefined ? envId : activeEnvId;
   const env = environments.find((e) => e.id === targetId);
   if (env) {
@@ -62,15 +71,22 @@ function resolveEnvVars({ envId, site = '', domain = '' } = {}) {
 }
 
 async function resolveEnvVarsWithVault({ envId, site = '', domain = '' } = {}) {
-  const { activeEnvId, environments } = loadEnvironments();
-  const targetId = envId !== undefined ? envId : activeEnvId;
-  const env = environments.find((e) => e.id === targetId);
-  const vars = resolveEnvVars({ envId, site, domain });
-  if (!env || env.imported) return vars;
-  const extracted = new Set(env.variables.filter((v) => v.extracted).map((v) => v.key));
-  const out = { ...vars };
-  for (const [k, v] of Object.entries(vars)) if (!extracted.has(k)) out[k] = await resolveVaultDeep(v);
-  return out;
+  const loaded = loadEnvironments();
+  const targetId = envId !== undefined ? envId : loaded.activeEnvId;
+  const env = loaded.environments.find((e) => e.id === targetId);
+  const baseVars = {};
+  if (site) baseVars.site = site;
+  if (domain) {
+    baseVars.domain = domain;
+    baseVars.base_url = buildBaseUrl(domain);
+  }
+  if (!env) return baseVars;
+  const envVars = {};
+  for (const v of env.variables) {
+    if (!v.enabled || !v.key) continue;
+    envVars[v.key] = (!env.imported && !v.extracted) ? await resolveVaultDeep(v.value) : v.value;
+  }
+  return { ...baseVars, ...envVars };
 }
 
 module.exports = {

@@ -38,7 +38,10 @@
             const nextUrl = mergeParamsIntoUrl(req.url, nextParams);
             onChange({ params: nextParams, url: nextUrl });
             const urlInp = document.querySelector('.apiman-url-input');
-            if (urlInp) urlInp.value = nextUrl;
+            if (urlInp) {
+              urlInp.value = nextUrl;
+              urlInp.dispatchEvent(new Event('input', { bubbles: true }));
+            }
           }
         }),
         el('div', { class: 'lerd-label' }, 'Path Parameters (:id / {id})'),
@@ -80,7 +83,7 @@
         pemField('mTLS Client Cert (.pem)', 'certPath', 'Paste -----BEGIN CERTIFICATE-----, /path/to/cert.pem, https://..., or {{$vault.tls#cert}}'),
         pemField('mTLS Private Key (.key)', 'keyPath', 'Paste -----BEGIN PRIVATE KEY-----, /path/to/client.key, https://..., or {{$vault.tls#key}}')
       ),
-      el('div', { class: 'apiman-shortcuts-box lerd-muted lerd-mono' }, 'Vault & Secrets: {{$env.VAR}} · {{$file./path}} · {{$vault.path#field}} · {{$op.vault/item/field}} · {{$aws_sm.id#field}}')
+      el('div', { class: 'apiman-shortcuts-box lerd-muted lerd-mono' }, 'Vault & Secrets (define in local Environments, reference as {{var}}): {{$env.VAR}} · {{$file./path}} · {{$vault.path#field}} · {{$op.vault/item/field}} · {{$aws_sm.id#field}}')
     );
   }
 

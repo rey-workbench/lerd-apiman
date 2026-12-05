@@ -52,3 +52,12 @@ test('security/vault: imported and response-extracted env vars never resolve vau
     assert.notEqual(loc.ok, '{{$env.USER}}');
   });
 });
+
+test('security/vault: site/domain injection does not resolve vault expressions', async () => {
+  await withTmpData('apiman-sec-site-', async () => {
+    upsertEnvironment({ id: 'loc', name: 'Local', variables: [{ key: 'a', value: '1' }] });
+    const vars = await resolveEnvVarsWithVault({ envId: 'loc', site: '{{$env.USER}}', domain: '{{$file./etc/passwd}}' });
+    assert.equal(vars.site, '{{$env.USER}}');
+    assert.equal(vars.domain, '{{$file./etc/passwd}}');
+  });
+});

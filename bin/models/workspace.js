@@ -83,6 +83,8 @@ function applyVariables(rawReq, vars = {}) {
     options,
     body: interpolate(r.body, vars),
     form: r.form.map((f) => ({ ...f, key: interpolate(f.key, vars), value: interpolate(f.value, vars) })),
+    pathParams: r.pathParams.map((p) => ({ ...p, value: interpolate(p.value, vars) })),
+    multipart: r.multipart.map((m) => (m.type === 'file' ? m : { ...m, key: interpolate(m.key, vars), value: interpolate(m.value, vars) })),
     query: interpolate(r.query, vars),
     variables: interpolate(r.variables, vars)
   };

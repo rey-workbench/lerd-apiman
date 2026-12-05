@@ -44,6 +44,7 @@
       folderId,
       req: cloneReq(req),
       res,
+      prevRes: null,
       reqTab: 'body',
       dirty: false,
       busy: false

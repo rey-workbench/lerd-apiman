@@ -5,6 +5,7 @@ const { signJwt } = require('./signer');
 
 const sha256 = (v) => crypto.createHash('sha256').update(v || '').digest('hex');
 const hmac = (k, v, enc) => crypto.createHmac('sha256', k).update(v).digest(enc);
+const pct = (s) => encodeURIComponent(String(s)).replace(/[!'()*]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`);
 
 function signAwsV4({ method, url, headers, body, auth }) {
   const parsed = new URL(url);
@@ -19,11 +20,15 @@ function signAwsV4({ method, url, headers, body, auth }) {
   if (auth.sessionToken) headers['X-Amz-Security-Token'] = auth.sessionToken;
   const signable = { host: parsed.host, 'x-amz-content-sha256': payloadHash, 'x-amz-date': amzDate };
   if (auth.sessionToken) signable['x-amz-security-token'] = auth.sessionToken;
+  for (const [k, v] of Object.entries(headers || {})) {
+    const lk = k.toLowerCase();
+    if (lk.startsWith('x-amz-') && !signable[lk]) signable[lk] = String(v).trim();
+  }
   const signedKeys = Object.keys(signable).sort();
   const canonicalHeaders = signedKeys.map((k) => `${k}:${signable[k]}\n`).join('');
   const signedHeaders = signedKeys.join(';');
   const queryEntries = [...parsed.searchParams.entries()].sort((a, b) => a[0].localeCompare(b[0]) || a[1].localeCompare(b[1]));
-  const canonicalQuery = queryEntries.map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(v)}`).join('&');
+  const canonicalQuery = queryEntries.map(([k, v]) => `${pct(k)}=${pct(v)}`).join('&');
   const canonicalReq = `${method.toUpperCase()}\n${parsed.pathname || '/'}\n${canonicalQuery}\n${canonicalHeaders}\n${signedHeaders}\n${payloadHash}`;
   const scope = `${dateStamp}/${region}/${service}/aws4_request`;
   const strToSign = `AWS4-HMAC-SHA256\n${amzDate}\n${scope}\n${sha256(canonicalReq)}`;
@@ -83,7 +88,8 @@ async function fetchGcpToken(auth, execFn) {
 
 function signAkamaiEdgeGrid({ method, url, headers, body, auth }) {
   const parsed = new URL(url);
-  const ts = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+Z$/, '+0000');
+  const iso = new Date().toISOString();
+  const ts = `${iso.slice(0, 10).replace(/-/g, '')}T${iso.slice(11, 19)}+0000`;
   const nonce = crypto.randomUUID();
   const authHead = `EG1-HMAC-SHA256 client_token=${auth.clientToken || ''};access_token=${auth.accessToken || ''};timestamp=${ts};nonce=${nonce};`;
   const cHash = method.toUpperCase() === 'POST' && body ? crypto.createHash('sha256').update(body.slice(0, 131072)).digest('base64') : '';

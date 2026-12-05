@@ -19,15 +19,20 @@ function upsertCollection(col) {
   return norm;
 }
 
-function upsertCollectionMeta({ id, name, site = '' }) {
+function upsertCollectionMeta({ id, name, site = '', auth }) {
   const store = loadStore();
   const existing = id ? store.collections.find((c) => c.id === id) : null;
   if (existing) {
     if (name) existing.name = String(name).slice(0, 120);
+    if (auth !== undefined) {
+      const norm = normalizeCollection({ ...existing, auth });
+      if (norm.auth) existing.auth = norm.auth;
+      else delete existing.auth;
+    }
     saveStore(store);
     return existing;
   }
-  const col = normalizeCollection({ id: id || uid('col'), name: name || 'New Collection', site });
+  const col = normalizeCollection({ id: id || uid('col'), name: name || 'New Collection', site, ...(auth ? { auth } : {}) });
   store.collections.push(col);
   saveStore(store);
   return col;
@@ -52,16 +57,16 @@ function upsertFolder({ collectionId, parentFolderId = '', folderId = '', name }
   return { collection: col, folder };
 }
 
-function deleteItem({ collectionId, folderId, requestId }) {
+function deleteItem({ target, collectionId, folderId, requestId }) {
   const store = loadStore();
   const col = collectionId && store.collections.find((c) => c.id === collectionId);
   if (requestId && col) {
     const found = findRequestInTree(col, requestId);
     if (found) found.container.requests = found.container.requests.filter((r) => r.id !== requestId);
-  } else if (folderId && col) {
+  } else if (folderId && col && target !== 'request') {
     const found = findFolder(col, folderId);
     if (found) found.parent.folders = found.parent.folders.filter((f) => f.id !== folderId);
-  } else if (collectionId) {
+  } else if (collectionId && (!target || target === 'collection')) {
     store.collections = store.collections.filter((c) => c.id !== collectionId);
   }
   saveStore(store);

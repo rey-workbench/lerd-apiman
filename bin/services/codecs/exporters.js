@@ -1,7 +1,8 @@
 'use strict';
 
 const { loadStore, saveStore, readJson, writeJson } = require('../../models/storage');
-const { loadEnvironments, upsertEnvironment } = require('../../models/env');
+const { loadEnvironments, upsertEnvironment, setActiveEnvironment } = require('../../models/env');
+const { savePrefs } = require('../../models/history');
 const { countRequests } = require('../../models/tree');
 const { stripImportedLocalPaths } = require('./autoDetect');
 
@@ -38,11 +39,20 @@ function exportWorkspaceBackup() {
   };
 }
 
-function importWorkspaceBackup(bundle) {
+function importWorkspaceBackup(bundle, { trusted = false } = {}) {
   const data = typeof bundle === 'string' ? JSON.parse(bundle) : bundle;
   if (Array.isArray(data.collections)) saveStore({ collections: data.collections.map((c) => stripImportedLocalPaths(c)) });
-  if (Array.isArray(data.environments)) for (const env of data.environments) upsertEnvironment({ ...env, imported: true });
-  if (Array.isArray(data.cookies)) writeJson('cookies.json', { cookies: data.cookies });
+  if (Array.isArray(data.environments)) {
+    for (const env of data.environments) upsertEnvironment(trusted ? env : { ...env, imported: true });
+  }
+  if (typeof data.activeEnvId === 'string' && data.activeEnvId) setActiveEnvironment(data.activeEnvId);
+  if (data.prefs && typeof data.prefs === 'object') savePrefs(data.prefs);
+  if (Array.isArray(data.cookies)) {
+    const validCookies = data.cookies
+      .filter((c) => c && typeof c.domain === 'string' && typeof c.name === 'string' && typeof c.value === 'string')
+      .slice(-200);
+    writeJson('cookies.json', { cookies: validCookies });
+  }
   return { ok: true, collections: (data.collections || []).length, environments: (data.environments || []).length };
 }
 
@@ -50,7 +60,10 @@ function toOpenApi(col) {
   const paths = {};
   const addReq = (r, tag) => {
     let p = '/';
-    try { p = new URL(String(r.url || '').replace(/\{\{[^}]+\}\}/g, 'https://api.test')).pathname || '/'; } catch { /* ignore */ }
+    try {
+      const normalized = String(r.url || '').replace(/^\{\{[^}]+\}\}/, 'https://api.test').replace(/\{\{([^}]+)\}\}/g, '{$1}');
+      p = new URL(normalized, 'https://api.test').pathname || '/';
+    } catch { /* ignore */ }
     if (!paths[p]) paths[p] = {};
     paths[p][(r.method || 'GET').toLowerCase()] = {
       summary: r.name,

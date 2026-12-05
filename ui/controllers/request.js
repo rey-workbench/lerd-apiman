@@ -54,32 +54,37 @@
       render();
       try {
         const res = await api('send', 'POST', { request: tab.req, collectionId: tab.colId, envId: state.activeEnvId, site: ctx.site, domain: ctx.domain });
+        if (tab.res && !tab.res.error) tab.prevRes = tab.res;
         tab.res = res;
         if (res.historyEntry) state.history = [res.historyEntry, ...state.history].slice(0, 50);
+        if (res.extracted && res.extracted.length) await refresh();
       } catch (err) {
-        tab.res = { error: err.message };
+        tab.res = { error: err.message || 'Request failed' };
       } finally {
         tab.busy = false;
         render();
-        if (tab.res && tab.res.error) guideIssue(window.UI.diagnoseError(tab.res.error));
+        if (tab === getActiveTab() && tab.res && tab.res.error) guideIssue(window.UI.diagnoseError(tab.res.error));
       }
     }
-    async function saveActive({ collectionId, collectionName, folderId, requestName, request } = {}) {
+    async function saveActive({ collectionId, collectionName, folderId, requestName, request, asNew = false, detachTab = false } = {}) {
       const tab = getActiveTab();
-      if (!tab) return;
+      if (!tab && !detachTab) return;
       const reqPayload = cloneReq(request || tab.req);
+      if (asNew) reqPayload.id = '';
       if (requestName) reqPayload.name = requestName;
       try {
         const saved = await api('save', 'POST', {
-          collectionId: collectionId !== undefined ? collectionId : tab.colId,
-          folderId: folderId !== undefined ? folderId : tab.folderId,
+          collectionId: collectionId !== undefined ? collectionId : (tab ? tab.colId : ''),
+          folderId: folderId !== undefined ? folderId : (tab ? tab.folderId : ''),
           collectionName: collectionName || (ctx.site ? `${ctx.site} API` : 'Default'),
           request: reqPayload
         });
-        tab.colId = saved.collection.id;
-        tab.folderId = saved.folderId !== undefined ? saved.folderId : tab.folderId;
-        tab.req = cloneReq(saved.request);
-        tab.dirty = false;
+        if (!detachTab && tab) {
+          tab.colId = saved.collection.id;
+          tab.folderId = saved.folderId !== undefined ? saved.folderId : tab.folderId;
+          tab.req = cloneReq(saved.request);
+          tab.dirty = false;
+        }
         state.notice = { tone: 'ok', message: `Saved "${saved.request.name}"` };
         await refresh();
       } catch (err) {

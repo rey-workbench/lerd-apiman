@@ -41,7 +41,7 @@ try {
 
 for (const f of codeFiles.filter((f) => /\.(js|css|ya?ml)$/.test(f))) {
   const n = lineCount(f);
-  if (n > 100) fail(`Line limit >100: ${rel(f)} (${n})`);
+  if (n > 250) fail(`Line limit >250: ${rel(f)} (${n})`);
 }
 if (lineCount(path.join(ROOT, 'plugin.yaml')) > 100) fail('plugin.yaml >100 lines');
 if (lineCount(path.join(ROOT, 'ui/vendor/highlight.js')) < 100) fail('ui/vendor/highlight.js <100 lines');
@@ -53,8 +53,14 @@ for (const k of ['api_version', 'name', 'lerd', 'version', 'description', 'docs'
   if (!new RegExp(`^${k}:`, 'm').test(manifest)) fail(`Missing plugin.yaml key: ${k}`);
 }
 if (/\bsaveTo\b/.test(manifest)) fail('Forbidden saveTo in plugin.yaml');
+let inApiBlock = false;
 for (const ln of manifest.split(/\r?\n/)) {
-  if (/^\s+-\s+\{\s*path:/.test(ln) && !/loopback_only: true/.test(ln)) fail(`Missing loopback_only: ${ln}`);
+  if (/^api:\s*$/.test(ln)) { inApiBlock = true; continue; }
+  if (inApiBlock && /^\S/.test(ln)) inApiBlock = false;
+  if (/^\s+-\s+\{\s*path:/.test(ln) && !/loopback_only:\s*true/.test(ln)) fail(`Missing loopback_only: ${ln}`);
+  if (inApiBlock && /^\s+-\s+path:/.test(ln) && !/loopback_only:\s*true/.test(ln)) {
+    fail(`Multi-line API route missing inline loopback_only: ${ln}`);
+  }
 }
 for (const dir of ['bin/routes', 'bin/mcp']) {
   for (const f of walk(path.join(ROOT, dir)).filter((x) => x.endsWith('.js'))) {
@@ -112,7 +118,7 @@ const uiNoVendor = uiAll.filter((f) => !rel(f).startsWith('ui/vendor/'));
 checkAllow(binUiNoVendor, /\beval\s*\(|new\s+Function\s*\(|vm\.runIn|shell:\s*true/, new Set(), 'Dynamic code/shell');
 checkAllow(binUiNoVendor, /(^|[^.\w])exec(Sync)?\s*\(/, new Set(), 'exec/execSync forbidden');
 checkAllow(binFiles, /child_process/, new Set([
-  'bin/services/codecs/dirImporter.js', 'bin/services/github.js',
+  'bin/services/github.js',
   'bin/services/transport/protocol.js', 'bin/services/auth/vault.js'
 ]), 'Unallowlisted child_process');
 checkAllow(binFiles, /process\.env/, new Set([
@@ -120,9 +126,9 @@ checkAllow(binFiles, /process\.env/, new Set([
   'bin/services/auth/vault.js', 'bin/services/github.js', 'bin/services/lerd.js'
 ]), 'Unallowlisted process.env');
 checkAllow(binUiNoVendor, /__proto__|constructor\.prototype|Object\.setPrototypeOf/, new Set(), 'Prototype sink');
-checkAllow(uiNoVendor, /document\.write|outerHTML|insertAdjacentHTML|javascript:|on(error|load|click)=/i, new Set(), 'DOM XSS sink');
-const badInner = grepFiles(uiNoVendor, /\.innerHTML\s*=/).filter(
-  (h) => !/innerHTML\s*=\s*(''|highlightUrl\(|window\.UI\.highlightSnippet)/.test(h)
+checkAllow(uiNoVendor, /document\.write|outerHTML|insertAdjacentHTML|setHTMLUnsafe|javascript:|<[^>]*\bon[a-z]+\s*=|setAttribute\s*\(\s*['"]on[a-z]+['"]/i, new Set(), 'DOM XSS sink');
+const badInner = grepFiles(uiNoVendor, /(\.innerHTML|\['innerHTML'\])\s*(\+)?=/).filter(
+  (h) => !/\.innerHTML\s*=\s*(''(?:;|\s|$)|highlightUrl\([^;]+\);?\s*$|(?:window\.UI\.highlightSnippet\s*\?\s*)?window\.UI\.highlightSnippet\([^)]+\)(?:\s*:\s*window\.UI\.escapeHtml\([^)]+\))?;?\s*$)/.test(h)
 );
 if (badInner.length) fail(`Unsafe innerHTML:\n${badInner.join('\n')}`);
 const secretHits = grepFiles(

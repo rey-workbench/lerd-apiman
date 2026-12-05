@@ -57,20 +57,20 @@ window.UI.buildAppBindings = function buildAppBindings({ root, ctx, model, colCt
         onSelectHistory: (h, hid) => { state.activeHistoryId = hid || h.id || `${h.timestamp}:${h.url}`; reqCtrl.openRequestInTab(activeTab.colId, activeTab.folderId, h.request || { protocol: h.protocol, method: h.method, url: h.url, name: h.url }); },
         onSaveHistory: (h) => {
           const r = h.request || { protocol: h.protocol, method: h.method, url: h.url, name: h.url };
-          UI.SaveAsModal({ collections: state.collections, activeColId: activeTab.colId, activeFolderId: activeTab.folderId, requestName: r.name || r.url, onSubmit: (opts) => reqCtrl.saveActive({ ...opts, request: r }) });
+          UI.SaveAsModal({ collections: state.collections, activeColId: activeTab.colId, activeFolderId: activeTab.folderId, requestName: r.name || r.url, onSubmit: (opts) => reqCtrl.saveActive({ ...opts, request: r, asNew: true, detachTab: true }) });
         },
         onClearHistory: colCtrl.clearHistory
       };
     },
     workspaceProps(activeTab, activeCol, breadcrumb) {
       return {
-        req: activeTab.req, colName: activeCol ? activeCol.name : '', breadcrumb, tab: activeTab.reqTab, res: activeTab.res,
+        req: activeTab.req, colName: activeCol ? activeCol.name : '', breadcrumb, tab: activeTab.reqTab, res: activeTab.res, prevRes: activeTab.prevRes,
         vars: getEnvVars(), busy: activeTab.busy, wordWrap: state.prefs.wordWrap, maximizedPane: state.maximizedPane,
         onChange: (patch, rerender) => { Object.assign(activeTab.req, patch); activeTab.dirty = true; if (rerender) render(); else { const t = root.querySelector('.apiman-tab.is-active .apiman-tab-title'); if (t && patch.name !== undefined) t.textContent = patch.name || 'Untitled'; } },
         onTabChange: (t) => { activeTab.reqTab = t; render(); },
         onSend: reqCtrl.sendActive,
         onSave: () => reqCtrl.saveActive(),
-        onSaveAs: () => UI.SaveAsModal({ collections: state.collections, activeColId: activeTab.colId, activeFolderId: activeTab.folderId, requestName: activeTab.req.name, onSubmit: reqCtrl.saveActive }),
+        onSaveAs: () => UI.SaveAsModal({ collections: state.collections, activeColId: activeTab.colId, activeFolderId: activeTab.folderId, requestName: activeTab.req.name, onSubmit: (opts) => reqCtrl.saveActive({ ...opts, asNew: true }) }),
         onToggleMaximizeRequest: () => { state.maximizedPane = state.maximizedPane === 'request' ? '' : 'request'; render(); },
         onToggleMaximizeResponse: () => { state.maximizedPane = state.maximizedPane === 'response' ? '' : 'response'; render(); },
         onToggleWrap: () => { persistPrefs({ wordWrap: !state.prefs.wordWrap }); render(); },

@@ -15,7 +15,7 @@ function applySyncAuth(method, url, headers, body, auth) {
   else if (t === 'basic' && (auth.username || auth.password)) headers.Authorization = `Basic ${Buffer.from(`${auth.username || ''}:${auth.password || ''}`, 'utf8').toString('base64')}`;
   else if (t === 'apikey' && auth.in !== 'query' && auth.key && !hasHeader(headers, auth.key)) headers[auth.key] = auth.value || '';
   else if (t === 'jwt' && auth.jwtSecret) headers.Authorization = `${auth.prefix || 'Bearer'} ${signJwt({ auth })}`;
-  else if (t === 'oauth1' && auth.consumerKey) headers.Authorization = signOAuth1({ method, url, auth });
+  else if (t === 'oauth1' && auth.consumerKey) headers.Authorization = signOAuth1({ method, url, auth, body, contentType: headers['Content-Type'] || headers['content-type'] || '' });
   else if (t === 'hawk' && auth.hawkId) headers.Authorization = signHawk({ method, url, auth });
   else if (t === 'aws' && auth.accessKey && url) signAwsV4({ method, url, headers, body, auth });
   else if (t === 'azure' && auth.account && url) signAzureSharedKey({ method, url, headers, body, auth });

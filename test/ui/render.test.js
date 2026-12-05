@@ -72,7 +72,7 @@ test('ui: AppView, site tab & all modals render without runtime errors', async (
   UI.ExportModal({ collections: SAMPLE_LIST.collections, activeColId: 'col_1', activeReq: SAMPLE_LIST.collections[0].folders[0].requests[0], onFetchExport: async () => ({ filename: 'a.json', content: '{}' }) });
   UI.EnvModal({ environments: SAMPLE_LIST.environments, activeEnvId: 'env_1', onSaveEnv: async () => SAMPLE_LIST, onDeleteEnv: async () => SAMPLE_LIST, onActivateEnv: async () => SAMPLE_LIST });
   UI.WindowSettingsModal({ prefs: SAMPLE_LIST.prefs, onUpdate: () => {}, onReset: () => {} });
-  const siteCtx = loadPageContext('site.html', SAMPLE_LIST);
+  const siteCtx = loadPageContext('index.html', { ...SAMPLE_LIST, site: 'demo.test' });
   await siteCtx.UI.AppView(siteCtx.root);
   assert.ok(siteCtx.root.children.length > 0);
 });

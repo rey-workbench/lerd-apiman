@@ -1,5 +1,6 @@
 'use strict';
 
+const { normalizeAuth } = require('./auth');
 const { uid, normalizeRequest } = require('./requestSchema');
 
 function normalizeFolder(raw = {}) {
@@ -17,7 +18,7 @@ function normalizeCollection(raw = {}) {
     name: String(raw.name || 'Collection').slice(0, 120),
     site: String(raw.site || ''),
     source: String(raw.source || 'local'),
-    ...(raw.auth && raw.auth.type && raw.auth.type !== 'none' ? { auth: raw.auth } : {}),
+    ...(raw.auth && raw.auth.type && raw.auth.type !== 'none' ? { auth: normalizeAuth(raw.auth) } : {}),
     github: raw.github && raw.github.repo
       ? { repo: String(raw.github.repo), path: String(raw.github.path || 'apiman.json'), branch: String(raw.github.branch || 'main') }
       : null,

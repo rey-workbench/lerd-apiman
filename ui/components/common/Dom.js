@@ -16,7 +16,12 @@ window.UI.el = function el(tag, attrs = {}, ...children) {
   return node;
 };
 
-window.UI.escapeHtml = (s) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+window.UI.escapeHtml = (s) => String(s || '')
+  .replace(/&/g, '&amp;')
+  .replace(/</g, '&lt;')
+  .replace(/>/g, '&gt;')
+  .replace(/"/g, '&quot;')
+  .replace(/'/g, '&#39;');
 
 window.UI.decodeBase64Text = (b64) => new TextDecoder().decode(Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)));
 
@@ -35,7 +40,7 @@ window.UI.evalJsonPath = function evalJsonPath(bodyStr, expr) {
   try {
     let cur = JSON.parse(bodyStr || 'null');
     for (const p of String(expr || '').replace(/^\$\.?/, '').replace(/\[(\d+)\]/g, '.$1').split('.').filter(Boolean)) {
-      if (cur === null || cur === undefined) return undefined;
+      if (cur === null || cur === undefined || !Object.hasOwn(cur, p)) return undefined;
       cur = cur[p];
     }
     return cur === undefined ? undefined : JSON.stringify(cur, null, 2);

@@ -37,6 +37,18 @@
         Textarea({ value: req.body, wrap: wordWrap, className: 'apiman-editor-tall', placeholder: '{"event": "ping"}', onInput: (e) => onChange({ body: e.target.value }) })
       );
     }
+    if (req.protocol === 'jsonrpc') {
+      return el('div', { class: 'apiman-stack' },
+        el('div', { class: 'apiman-field' },
+          el('label', { class: 'lerd-label' }, 'RPC Method'),
+          Input({ value: req.query, spot: 'jsonrpc-method', placeholder: 'ping', mono: true, onInput: (e) => onChange({ query: e.target.value }) })
+        ),
+        el('div', { class: 'apiman-field' },
+          el('label', { class: 'lerd-label' }, 'Params (JSON Array or Object)'),
+          Textarea({ value: req.body, wrap: wordWrap, className: 'apiman-editor-tall', placeholder: '[]', onInput: (e) => onChange({ body: e.target.value }) })
+        )
+      );
+    }
 
     const mode = req.bodyMode || 'none';
     const jsonOk = mode === 'json' ? checkJsonValidity(req.body) : null;

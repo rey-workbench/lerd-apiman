@@ -13,10 +13,12 @@ const { parseFlag, runExtraCli } = require('./cmd/extras');
 const { stripImportedLocalPaths } = require('./services/codecs/autoDetect');
 
 function sanitizeMcpArgs(action, args = {}) {
-  if (action === 'send') stripImportedLocalPaths({ requests: [args, args.request].filter(Boolean) });
+  if (action === 'send' || action === 'save') {
+    stripImportedLocalPaths({ requests: [args, args.request].filter(Boolean) });
+  }
   if (action === 'env' && args.action === 'upsert') {
     if (args.env && typeof args.env === 'object') args.env = { ...args.env, imported: true };
-    else return { ...args, imported: true };
+    else return { ...args, env: { ...args, imported: true }, imported: true };
   }
   return args;
 }
@@ -26,7 +28,7 @@ async function runMcp(toolOverride) {
   const rawTool = toolOverride || process.env.LERD_MCP_TOOL || '';
   const action = rawTool === 'run' ? 'runner' : rawTool;
   const args = sanitizeMcpArgs(action, raw ? JSON.parse(raw) : {});
-  const res = await dispatch(action, { body: args, site: args.site || process.env.LERD_SITE || '' });
+  const res = await dispatch(action, { body: args, site: args.site || process.env.LERD_SITE || '', fromMcp: true });
   process.stdout.write(JSON.stringify(res, null, 2));
 }
 

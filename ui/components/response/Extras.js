@@ -14,8 +14,8 @@
   }
 
   function computeLineDiff(prevStr, curStr) {
-    const a = String(prevStr || '').split('\n').slice(0, 300);
-    const b = String(curStr || '').split('\n').slice(0, 300);
+    const a = prevStr ? String(prevStr).split('\n').slice(0, 300) : [];
+    const b = curStr ? String(curStr).split('\n').slice(0, 300) : [];
     const out = [];
     const max = Math.max(a.length, b.length);
     for (let i = 0; i < max; i++) {

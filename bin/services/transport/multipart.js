@@ -13,14 +13,25 @@ const MIME = {
 
 const guessMime = (filePath) => MIME[path.extname(filePath || '').toLowerCase()] || 'application/octet-stream';
 
+const escRe = (s) => String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
 function applyPathParams(urlStr, pathParams = []) {
-  let out = String(urlStr || '');
+  const raw = String(urlStr || '');
+  const qIdx = raw.indexOf('?');
+  const base = qIdx === -1 ? raw : raw.slice(0, qIdx);
+  const query = qIdx === -1 ? '' : raw.slice(qIdx);
+  const schemeEnd = base.indexOf('://');
+  const pathStart = schemeEnd === -1 ? 0 : base.indexOf('/', schemeEnd + 3);
+  if (pathStart === -1) return raw;
+  const origin = base.slice(0, pathStart);
+  let pathname = base.slice(pathStart);
   for (const p of pathParams) {
     if (!p || p.enabled === false || !p.key) continue;
     const val = encodeURIComponent(String(p.value ?? ''));
-    out = out.replace(new RegExp(`(:${p.key}|\\{${p.key}\\})(?=/|$|\\?)`, 'g'), val);
+    const k = escRe(p.key);
+    pathname = pathname.replace(new RegExp(`(:${k}|\\{${k}\\})(?=/|$)`, 'g'), val);
   }
-  return out;
+  return origin + pathname + query;
 }
 
 function buildMultipartBody(fields = []) {
@@ -28,9 +39,9 @@ function buildMultipartBody(fields = []) {
   const chunks = [];
   for (const f of fields) {
     if (!f || f.enabled === false || !f.key) continue;
-    const key = String(f.key).replace(/"/g, '\\"');
+    const key = String(f.key).replace(/[\r\n]+/g, ' ').replace(/"/g, '\\"');
     if (f.type === 'file' && (f.contentBase64 || f.value)) {
-      const name = String(f.fileName || path.basename(f.value || 'file.bin')).replace(/"/g, '\\"');
+      const name = String(f.fileName || path.basename(f.value || 'file.bin')).replace(/[\r\n]+/g, ' ').replace(/"/g, '\\"');
       const fileBuf = f.contentBase64 ? Buffer.from(f.contentBase64, 'base64') : (() => {
         if (isProcPath(f.value)) throw new Error('Reading /proc/* is forbidden');
         if (!fs.existsSync(f.value)) throw new Error(`Multipart file not found: ${f.value}`);

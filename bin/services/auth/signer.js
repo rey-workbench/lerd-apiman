@@ -20,7 +20,7 @@ function signJwt({ auth }) {
   return `${input}.${sig}`;
 }
 
-function signOAuth1({ method, url, auth }) {
+function signOAuth1({ method, url, auth, body = '', contentType = '' }) {
   const parsed = new URL(url);
   const sigMethod = auth.signatureMethod === 'HMAC-SHA256' ? 'HMAC-SHA256' : 'HMAC-SHA1';
   const params = {
@@ -31,7 +31,10 @@ function signOAuth1({ method, url, auth }) {
     oauth_version: '1.0'
   };
   if (auth.token) params.oauth_token = auth.token;
-  const all = [...parsed.searchParams.entries(), ...Object.entries(params)]
+  const bodyEntries = (typeof body === 'string' && String(contentType).toLowerCase().includes('application/x-www-form-urlencoded'))
+    ? [...new URLSearchParams(body).entries()]
+    : [];
+  const all = [...parsed.searchParams.entries(), ...bodyEntries, ...Object.entries(params)]
     .map(([k, v]) => [pct(k), pct(v)])
     .sort((a, b) => (a[0] === b[0] ? a[1].localeCompare(b[1]) : a[0].localeCompare(b[0])));
   const paramStr = all.map(([k, v]) => `${k}=${v}`).join('&');

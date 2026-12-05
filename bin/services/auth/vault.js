@@ -37,14 +37,16 @@ async function lookupVaultExpr(expr) {
     return bag[field] !== undefined ? String(bag[field]) : '';
   }
   if (expr.startsWith('$op.')) {
-    return execFileSync('op', ['read', `op://${expr.slice(4)}`], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
+    return execFileSync('op', ['read', `op://${expr.slice(4)}`], { encoding: 'utf8', timeout: 5000, stdio: ['ignore', 'pipe', 'pipe'] }).trim();
   }
   if (expr.startsWith('$aws_sm.')) {
     const [id, field] = expr.slice(8).split('#');
     if (!id || id.startsWith('-')) throw new Error('Invalid AWS secret id');
-    const raw = execFileSync('aws', ['secretsmanager', 'get-secret-value', '--secret-id', id, '--query', 'SecretString', '--output', 'text'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
+    const raw = execFileSync('aws', ['secretsmanager', 'get-secret-value', '--secret-id', id, '--query', 'SecretString', '--output', 'text'], { encoding: 'utf8', timeout: 5000, stdio: ['ignore', 'pipe', 'pipe'] }).trim();
     if (!field) return raw;
-    try { return String(JSON.parse(raw)[field] ?? ''); } catch { return raw; }
+    let parsed;
+    try { parsed = JSON.parse(raw); } catch { throw new Error('AWS secret is not valid JSON for field lookup'); }
+    return String(parsed[field] ?? '');
   }
   return null;
 }
@@ -58,7 +60,7 @@ async function resolveStringVaults(str, cache) {
     const expr = m[1];
     if (!cache.has(expr)) cache.set(expr, await lookupVaultExpr(expr));
     const val = cache.get(expr);
-    if (val !== null && val !== undefined) out = out.replace(m[0], val);
+    if (val !== null && val !== undefined) out = out.replace(m[0], () => val);
   }
   return out;
 }
